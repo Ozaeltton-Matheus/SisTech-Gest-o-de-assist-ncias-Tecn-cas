@@ -7,6 +7,7 @@ import { Modelo } from './entities/modelo.entity';
 import { Cliente } from 'src/usuarios/entities/cliente.entity';
 import { Tipo_aparelho } from './entities/tipo_aparelho.entity';
 import { Repository } from 'typeorm';
+import { AtualizarAparelhoDTO } from './dto/update-aparelho.dto';
 
 @Injectable()
 export class AparelhosService {
@@ -72,6 +73,21 @@ export class AparelhosService {
             return manager.save(Aparelho, aparelho)
 
         });
+            
+        }
+
+    async atualizarParcial( id: number, dados: AtualizarAparelhoDTO) {
+        const aparelho = await this.aparelhoRepository.findOne({
+            where: {id_aparelho: id },
+        });
+
+        if (!aparelho) {
+            throw new NotFoundException("Aparelho não encontrado");
+        }
+
+        Object.assign(aparelho, dados);
+
+        return await this.aparelhoRepository.save(aparelho);
 
     }
 }
