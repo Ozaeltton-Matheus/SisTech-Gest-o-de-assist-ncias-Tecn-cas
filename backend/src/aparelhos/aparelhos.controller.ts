@@ -1,4 +1,4 @@
-import { Body, Controller, Patch, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Patch, Get, Param, ParseIntPipe, Post, Delete } from '@nestjs/common';
 import { AparelhosService } from './aparelhos.service';
 import { CriarAparelhoDTO } from './dto/criar-aparelho.dto';
 import { AtualizarAparelhoDTO } from './dto/update-aparelho.dto';
@@ -30,6 +30,11 @@ export class AparelhosController {
         @Body() dados: AtualizarAparelhoDTO,
     ) {
         return this.service.atualizarParcial(id, dados);
+    }
+
+    @Delete()
+    remover(@Param('id', ParseIntPipe) id: number) {
+        return this.service.remover(id);
     }
 
 }

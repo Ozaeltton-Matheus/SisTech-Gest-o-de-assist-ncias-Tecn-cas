@@ -90,4 +90,22 @@ export class AparelhosService {
         return await this.aparelhoRepository.save(aparelho);
 
     }
+
+    async remover(id: number) {
+        const aparelho =  await this.aparelhoRepository.findOne({
+            where: { id_aparelho: id },
+        })
+
+        if(!aparelho) {
+            throw new NotFoundException('Aparelho não encontrado');
+        }
+
+        await this.aparelhoRepository.remove(aparelho);
+
+        return { 
+            message: 'Aparelho excluido com sucesso',
+        };
+
+        
+    }
 }
