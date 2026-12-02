@@ -1,6 +1,7 @@
+
+import { provideHttpClient } from '@angular/common/http';
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, Routes } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
 import { LoginPage } from './login';
 import { RegistrationPage } from './register';
 import { TechnicianPage } from './technician';
@@ -22,8 +23,8 @@ const workspaceRoutes: Routes = [
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideBrowserGlobalErrorListeners(),
     provideHttpClient(),
+    provideBrowserGlobalErrorListeners(),
     provideRouter([
       { path: '', pathMatch: 'full', redirectTo: 'login' },
       { path: 'login', component: LoginPage },
