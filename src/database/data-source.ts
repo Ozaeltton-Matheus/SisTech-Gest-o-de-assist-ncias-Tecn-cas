@@ -2,6 +2,7 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { Usuario } from '../usuarios/entities/usuarios.entity';
+import { OrdemServico } from '../ordens-servico/entities/ordem-servico.entity';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -10,7 +11,7 @@ export const AppDataSource = new DataSource({
   username: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD || 'postgrespassword',
   database: process.env.DB_NAME || 'sistech_db',
-  entities: [Usuario],
+  entities: [Usuario, OrdemServico],
   migrations: ['src/database/migrations/*.ts'],
   synchronize: false,
 });

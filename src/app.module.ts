@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Usuario } from './usuarios/entities/usuarios.entity';
+import { OrdemServico } from './ordens-servico/entities/ordem-servico.entity';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -18,7 +19,7 @@ import { UsuariosModule } from './usuarios/usuarios.module';
       username: process.env.DB_USER || 'postgres',
       password: process.env.DB_PASSWORD || 'postgrespassword',
       database: process.env.DB_NAME || 'sistech_db',
-      entities: [Usuario],
+      entities: [Usuario, OrdemServico],
       synchronize: false,
     }),
     AuthModule,

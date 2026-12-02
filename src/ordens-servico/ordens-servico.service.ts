@@ -3,6 +3,8 @@ import {
     NotFoundException,
     BadRequestException,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 
 import { OrdemServico } from "./entities/ordem-servico.entity";
 import { CriarOrdemServicoDto } from "./dto/criar-ordem-servico.dto";
@@ -12,89 +14,90 @@ import { StatusOS } from "./entities/status-os.enum";
 
 @Injectable()
 export class OrdensServicoService {
-    private ordensServico: OrdemServico[] = [];
-    private proximoId: number = 1;
+    constructor(
+        @InjectRepository(OrdemServico)
+        private readonly ordemServicoRepository: Repository<OrdemServico>,
+    ) {}
 
-    private buscarPorId(id: number): OrdemServico {
-        const ordemServico = this.ordensServico.find(ordem => ordem.id === id);
+    private async buscarPorId(id: number): Promise<OrdemServico> {
+        const ordemServico = await this.ordemServicoRepository.findOneBy({ id });
         if (!ordemServico) {
             throw new NotFoundException(`Ordem de serviço com ID ${id} não encontrada.`);
         }
         return ordemServico;
     }
 
-    // criar ordem de serviço 
-    criar(dto: CriarOrdemServicoDto): OrdemServico {
+    async criar(dto: CriarOrdemServicoDto): Promise<OrdemServico> {
         const agora = new Date();
 
-        const ordem: OrdemServico = {
-            id: this.proximoId++,
-            cliente: dto.cliente,
-            equipamento: dto.equipamento,
-            defeitoRelatado: dto.defeitoRelatado,
-            acoesReparo: [],
-            criadaEm: agora,
-            atualizadaEm: agora,
-            status: StatusOS.RECEBIDO,
-        };
-        this.ordensServico.push(ordem);
-        return ordem;
+        return this.ordemServicoRepository.manager.transaction(async manager => {
+            return manager.save(OrdemServico, {
+                cliente: dto.cliente,
+                equipamento: dto.equipamento,
+                defeitoRelatado: dto.defeitoRelatado,
+                acoesReparo: [],
+                criadaEm: agora,
+                atualizadaEm: agora,
+                status: StatusOS.RECEBIDO,
+            });
+        });
     }
 
-    // vizualizar a fila de concertos
-
-    listar(status?: StatusOS): OrdemServico[] {
+    async listar(status?: StatusOS): Promise<OrdemServico[]> {
         if (status && !Object.values(StatusOS).includes(status)) {
             throw new BadRequestException('Status inválido');
         }
-        return this.ordensServico.filter(ordem => !status || ordem.status === status);
+        return this.ordemServicoRepository.find({
+            where: status ? { status } : {},
+            order: { id: 'ASC' },
+        });
     }
 
-    // consultar uma ordem de serviço específica
-    consultar(id: number): OrdemServico {
+    async consultar(id: number): Promise<OrdemServico> {
         return this.buscarPorId(id);
     }
 
-    // registrar diagnostico
-    registrarDiagnostico(id: number, dto: RegistrarDiagnosticoDto): OrdemServico {
-        const ordem = this.buscarPorId(id);
+    async registrarDiagnostico(
+        id: number,
+        dto: RegistrarDiagnosticoDto,
+    ): Promise<OrdemServico> {
+        const ordem = await this.buscarPorId(id);
         if (ordem.status !== StatusOS.RECEBIDO && ordem.status !== StatusOS.EM_ANALISE) {
             throw new BadRequestException('O diagnóstico só pode ser registrado durante a análise');
         }
         ordem.diagnostico = dto.diagnostico;
         ordem.status = StatusOS.EM_ANALISE;
         ordem.atualizadaEm = new Date();
-        return ordem;
+        return this.ordemServicoRepository.save(ordem);
     }
 
-    // gerar orçamento
-    gerarOrcamento(id: number, dto: GerarOrcamentoDto) {
-        const ordem = this.buscarPorId(id);
+    async gerarOrcamento(id: number, dto: GerarOrcamentoDto) {
+        const ordem = await this.buscarPorId(id);
         if (!ordem.diagnostico) {
             throw new BadRequestException('O orçamento só pode ser gerado após o diagnóstico');
-        };
+        }
 
         const desconto = dto.valorDesconto ?? 0;
         const subtotal = dto.valorMaoDeObra + dto.valorPecas;
 
         if (desconto > subtotal) {
             throw new BadRequestException('O valor do desconto não pode ser maior que o subtotal');
-        };
+        }
         ordem.valorMaoDeObra = dto.valorMaoDeObra;
         ordem.valorPecas = dto.valorPecas;
         ordem.atualizadaEm = new Date();
 
+        const ordemSalva = await this.ordemServicoRepository.save(ordem);
         return {
-            ordem,
+            ordem: ordemSalva,
             subtotal,
             desconto,
-            total: subtotal - desconto
+            total: subtotal - desconto,
         };
-
     }
-    // rgistrar ações de reparo
-    registrarAcao(id: number, descricao: string): OrdemServico {
-        const ordem = this.buscarPorId(id);
+
+    async registrarAcao(id: number, descricao: string): Promise<OrdemServico> {
+        const ordem = await this.buscarPorId(id);
 
         if (
             ordem.status !== StatusOS.EM_REPARO &&
@@ -108,14 +111,14 @@ export class OrdensServicoService {
         ordem.acoesReparo.push(descricao);
         ordem.atualizadaEm = new Date();
 
-        return ordem;
-
+        return this.ordemServicoRepository.save(ordem);
     }
-    atualizarStatus(
+
+    async atualizarStatus(
         id: number,
         novoStatus: StatusOS,
-    ): OrdemServico {
-        const ordem = this.buscarPorId(id);
+    ): Promise<OrdemServico> {
+        const ordem = await this.buscarPorId(id);
 
         const transicoes: Record<StatusOS, StatusOS[]> = {
             [StatusOS.RECEBIDO]: [StatusOS.EM_ANALISE],
@@ -161,11 +164,11 @@ export class OrdensServicoService {
 
         ordem.status = novoStatus;
         ordem.atualizadaEm = new Date();
-        return ordem;
+        return this.ordemServicoRepository.save(ordem);
     }
-    // finalizar concerto
-    finalizar(id: number): OrdemServico {
-        const ordem = this.buscarPorId(id);
+
+    async finalizar(id: number): Promise<OrdemServico> {
+        const ordem = await this.buscarPorId(id);
 
         if (ordem.status !== StatusOS.EM_REPARO) {
             throw new BadRequestException(
@@ -175,6 +178,6 @@ export class OrdensServicoService {
 
         ordem.status = StatusOS.PRONTO;
         ordem.atualizadaEm = new Date();
-        return ordem;
+        return this.ordemServicoRepository.save(ordem);
     }
 }
