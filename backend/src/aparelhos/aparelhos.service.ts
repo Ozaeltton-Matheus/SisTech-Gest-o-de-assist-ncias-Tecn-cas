@@ -1,5 +1,5 @@
 import { CriarAparelhoDTO } from './dto/criar-aparelho.dto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Aparelho } from './entities/aparelhos.entity';
 import { Marca } from './entities/marca.entity';
@@ -8,6 +8,7 @@ import { Cliente } from 'src/usuarios/entities/cliente.entity';
 import { Tipo_aparelho } from './entities/tipo_aparelho.entity';
 import { Repository } from 'typeorm';
 import { AtualizarAparelhoDTO } from './dto/update-aparelho.dto';
+import { OrdemServico } from 'src/ordem_servico/entities/ordem_servico.entity';
 
 @Injectable()
 export class AparelhosService {
@@ -15,14 +16,8 @@ export class AparelhosService {
         @InjectRepository(Aparelho)
         private readonly aparelhoRepository: Repository<Aparelho>,
 
-        @InjectRepository(Marca)
-        private readonly marcaRepository: Repository<Marca>,
-
-        @InjectRepository(Modelo)
-        private readonly modeloRepository: Repository<Modelo>,
-
-        @InjectRepository(Tipo_aparelho)
-        private readonly tipoaprlRepository: Repository<Tipo_aparelho>
+        @InjectRepository(OrdemServico)
+        private readonly ordemServicoRepository: Repository<OrdemServico>
     ) {}
 
     listar() {
@@ -53,12 +48,21 @@ export class AparelhosService {
                 id_marca: dto.id_marca
             });
 
-            const modelo = await manager.findOneBy(Modelo, {
-                id_modelo: dto.id_modelo
+            const modelo = await manager.findOne(Modelo, {
+               where: { id_modelo: dto.id_modelo },
+               relations: ['marcas', 'tipo_aparelho']
             });
 
             if (!cliente || !tipo || !marca || !modelo) {
                 throw new NotFoundException('Não há registros registros relacionados encontrados');
+            }
+
+            if ( modelo.marcas?.id_marca !== marca.id_marca) {
+                throw new BadRequestException(' O modelo não pertence a marca selecionada');
+            }
+
+            if (modelo.tipo_aparelho?.id_tipo !== tipo.id_tipo) {
+                throw new BadRequestException('O modelo não pertence ao tipo selecionado')
             }
 
             const aparelho = manager.create(Aparelho, {
@@ -89,5 +93,31 @@ export class AparelhosService {
 
         return await this.aparelhoRepository.save(aparelho);
 
+    }
+
+    async remover(id: number) {
+        const aparelho =  await this.aparelhoRepository.findOne({
+            where: { id_aparelho: id },
+        });
+
+        if(!aparelho) {
+            throw new NotFoundException('Aparelho não encontrado');
+        }
+
+        const ordemServico = await this.ordemServicoRepository.findOne({
+            where: { aparelhos: { id_aparelho: id } },
+        });
+
+        if (ordemServico) {
+            throw new BadRequestException('Não é possivel excluir aparelho vinculado a uma ordem de serviço')
+        }
+
+        await this.aparelhoRepository.remove(aparelho);
+
+        return { message: 'Aparelho excluido com sucesso',
+            
+        };
+
+        
     }
 }
