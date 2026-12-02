@@ -1,12 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { Usuario } from './usuarios/entities/usuarios.entity';
-import { OrdemServico } from './ordens-servico/entities/ordem-servico.entity';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
-import { OrdensServicoModule } from './ordens-servico/ordens-servico.module';
+import { AparelhosModule } from './aparelhos/aparelhos.module';
+import { OrdemServicoModule } from './ordem_servico/ordem_servico.module';
 import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
@@ -19,12 +18,14 @@ import { UsuariosModule } from './usuarios/usuarios.module';
       username: process.env.DB_USER || 'postgres',
       password: process.env.DB_PASSWORD || 'postgrespassword',
       database: process.env.DB_NAME || 'sistech_db',
-      entities: [Usuario, OrdemServico],
+      entities: [__dirname + '/**/*.entity{.ts,.js}'],
       synchronize: false,
+      ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
     }),
     AuthModule,
-    OrdensServicoModule,
     UsuariosModule,
+    AparelhosModule,
+    OrdemServicoModule,
   ],
   controllers: [AppController],
   providers: [AppService],

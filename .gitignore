@@ -73,3 +73,5 @@ secrets/
 *.db
 *.dump
 *.backup
+dist/
+sistech_backup.sql

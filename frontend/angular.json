@@ -3,7 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": "aafee4f5-8327-4028-9cef-6e2cfb42b277"
+    "analytics": false
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -55,6 +55,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 3000
+          },
           "configurations": {
             "production": {
               "buildTarget": "sistecnica-frontend:build:production"
