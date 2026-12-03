@@ -72,12 +72,12 @@
             </label>
             <label class="text-sm font-medium text-slate-700" for="register-document">
               CPF
-              <input id="register-document" class="form-input mt-2 w-full rounded-xl border border-slate-200 px-4" autocomplete="off" formControlName="document" inputmode="numeric" placeholder="000.000.000-00" />
+              <input id="register-document" class="form-input mt-2 w-full rounded-xl border border-slate-200 px-4" autocomplete="off" formControlName="document" inputmode="numeric" maxlength="14" (input)="formatDocument($event)" placeholder="000.000.000-00" />
               @if (registrationForm.controls.document.touched && registrationForm.controls.document.invalid) { <span class="field-error block">Informe seu CPF.</span> }
             </label>
             <label class="text-sm font-medium text-slate-700" for="register-phone">
               Telefone / WhatsApp
-              <input id="register-phone" class="form-input mt-2 w-full rounded-xl border border-slate-200 px-4" autocomplete="tel" formControlName="phone" inputmode="tel" placeholder="(00) 00000-0000" />
+              <input id="register-phone" class="form-input mt-2 w-full rounded-xl border border-slate-200 px-4" autocomplete="tel" formControlName="phone" inputmode="numeric" maxlength="15" (input)="formatPhone($event)" placeholder="(00) 00000-0000" />
               @if (registrationForm.controls.phone.touched && registrationForm.controls.phone.invalid) { <span class="field-error block">Informe seu telefone com DDD.</span> }
             </label>
             <label class="text-sm font-medium text-slate-700 sm:col-span-2" for="register-email">
