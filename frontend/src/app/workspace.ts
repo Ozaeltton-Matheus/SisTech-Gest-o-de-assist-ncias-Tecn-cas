@@ -38,6 +38,15 @@ interface Item {
   templateUrl: './workspace.html',
 })
 export class WorkspacePage {
+  // 1 = localhost (teste local) | 2 = Render (producao/remoto)
+  private readonly ambienteApi: 1 | 2 = 2;
+
+  private get apiUrl(): string {
+    return this.ambienteApi === 1
+      ? 'http://localhost:3000'
+      : 'https://sistech-api.onrender.com';
+  }
+
   private readonly router = inject(Router);
   private readonly repairRequests = inject(RepairRequestService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -268,7 +277,8 @@ export class WorkspacePage {
         valor: valorNumerico,
       };
 
-      this.http.post('https://sistech-api.onrender.com/servicos', payload, { headers }).subscribe({
+      
+      this.http.post(`${this.apiUrl}/servicos`, payload, { headers }).subscribe({
         next: () => {
           this.showCreateDialog = false;
           this.showToast('Serviço salvo no banco de dados!');
@@ -320,7 +330,7 @@ export class WorkspacePage {
 
       this.http
         .patch(
-          `https://sistech-api.onrender.com/servicos/${id}`,
+          `${this.apiUrl}/servicos/${id}`,
           { nome: name, descricao: this.editDraft.detail.trim() },
           { headers },
         )
@@ -351,7 +361,7 @@ export class WorkspacePage {
       else if (p[0]) body['telefone'] = p[0];
       if (this.activePage === 'clients' && p[1] && p[1] !== 'Sem telefone') body['telefone'] = p[1];
       if (this.activePage === 'technicians' && p[1]) body['cargo'] = p[1];
-      this.http.patch(`https://sistech-api.onrender.com/usuarios/${id}`, body, { headers }).subscribe({
+      this.http.patch(`${this.apiUrl}/usuarios/${id}`, body, { headers }).subscribe({
         next: () => {
           this.editingItemId = '';
           this.showToast('Usuário atualizado!');
@@ -374,7 +384,7 @@ export class WorkspacePage {
     const headers = { Authorization: `Bearer ${localStorage.getItem('sistecnica-token')}` };
     if (this.activePage === 'services' && item.id.startsWith('SER-')) {
       const id = item.id.replace('SER-', '');
-      this.http.delete(`https://sistech-api.onrender.com/servicos/${id}`, { headers }).subscribe({
+      this.http.delete(`${this.apiUrl}/servicos/${id}`, { headers }).subscribe({
         next: () => {
           this.showToast('Serviço removido!');
           this.loadServices();
@@ -390,7 +400,7 @@ export class WorkspacePage {
       (this.activePage === 'technicians' && item.id.startsWith('TEC-'))
     ) {
       const id = item.id.replace(/^(CLI-|TEC-)/, '');
-      this.http.delete(`https://sistech-api.onrender.com/usuarios/${id}`, { headers }).subscribe({
+      this.http.delete(`${this.apiUrl}/usuarios/${id}`, { headers }).subscribe({
         next: () => {
           this.showToast('Usuário removido!');
           this.loadCurrentUser();
@@ -648,7 +658,7 @@ export class WorkspacePage {
 
     this.currentUserName = this.formatEmailName(emailFromToken);
     if (subFromToken) {
-      this.http.get<any>(`https://sistech-api.onrender.com/usuarios/${subFromToken}`, { headers }).subscribe({
+      this.http.get<any>(`${this.apiUrl}/usuarios/${subFromToken}`, { headers }).subscribe({
         next: (usuario) => {
           this.currentUserName =
             usuario?.clientes?.[0]?.nome ||
@@ -666,7 +676,7 @@ export class WorkspacePage {
       });
     }
 
-    this.http.get<any[]>('https://sistech-api.onrender.com/usuarios', { headers }).subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/usuarios`, { headers }).subscribe({
       next: (usuarios) => {
         const clientesReais: Item[] = [];
         const tecnicosReais: Item[] = [];
@@ -709,7 +719,7 @@ export class WorkspacePage {
       },
     });
 
-    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos', { headers }).subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/aparelhos`, { headers }).subscribe({
       next: (aparelhos) => {
         this.records.devices = (aparelhos ?? []).map((a) => ({
           id: `APL-${a.id}`,
@@ -734,7 +744,7 @@ export class WorkspacePage {
     if (!token) return;
     const headers = { Authorization: `Bearer ${token}` };
 
-    this.http.get<any[]>('https://sistech-api.onrender.com/servicos', { headers }).subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/servicos`, { headers }).subscribe({
       next: (servicos) => {
         this.records.services = (servicos ?? []).map((s) => ({
           id: `SER-${s.id}`,
