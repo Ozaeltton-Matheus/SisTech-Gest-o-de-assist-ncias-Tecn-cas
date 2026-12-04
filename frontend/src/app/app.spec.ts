@@ -14,6 +14,7 @@ describe('LoginPage', () => {
       providers: [
         provideRouter([
           { path: 'dashboard', component: LoginPage },
+          { path: 'portal', component: WorkspacePage },
           { path: 'register', component: RegistrationPage },
         ]),
       ],
@@ -24,6 +25,7 @@ describe('LoginPage', () => {
     const fixture = TestBed.createComponent(LoginPage);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Acesse sua conta');
+    expect(fixture.nativeElement.textContent).not.toContain('Acessar como');
     expect(fixture.nativeElement.querySelector('#login-email')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#login-password')).toBeTruthy();
   });
@@ -51,7 +53,7 @@ describe('LoginPage', () => {
     expect(password.type).toBe('password');
   });
 
-  it('should open the dashboard after validating demo credentials', async () => {
+  it('should open the admin dashboard after validating demo credentials', async () => {
     const fixture = TestBed.createComponent(LoginPage);
     fixture.detectChanges();
     const email = fixture.nativeElement.querySelector('#login-email') as HTMLInputElement;
@@ -152,6 +154,23 @@ describe('RegistrationPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Nenhum dado foi enviado ou armazenado.');
   });
 
+  it('should format CPF and keep the phone field numeric', () => {
+    const fixture = TestBed.createComponent(RegistrationPage);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const document = fixture.nativeElement.querySelector('#register-document') as HTMLInputElement;
+    document.value = '12345678901';
+    document.dispatchEvent(new Event('input', { bubbles: true }));
+    const phone = fixture.nativeElement.querySelector('#register-phone') as HTMLInputElement;
+    phone.value = '11a99-999 1234';
+    phone.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(document.value).toBe('123.456.789-01');
+    expect(phone.value).toBe('(11) 99999-1234');
+  });
+
   it('should require a specialty for technician registrations', () => {
     const fixture = TestBed.createComponent(RegistrationPage);
     fixture.detectChanges();
@@ -243,6 +262,8 @@ describe('WorkspacePage', () => {
           { path: 'payments', component: WorkspacePage },
           { path: 'order-detail', component: WorkspacePage },
           { path: 'portal', component: WorkspacePage },
+          { path: 'portal-request', component: WorkspacePage },
+          { path: 'portal-budget', component: WorkspacePage },
         ]),
       ],
     }).compileComponents();
@@ -385,6 +406,15 @@ describe('WorkspacePage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    Array.from(
+      fixture.nativeElement.querySelectorAll('.portal-nav-item') as NodeListOf<HTMLAnchorElement>,
+    )
+      .find((link) => link.textContent?.includes('Orçamento'))
+      ?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.portal-greeting h1')?.textContent).toBe('Orçamento');
     (fixture.nativeElement.querySelector('.approve-panel .button-primary') as HTMLButtonElement).click();
     fixture.detectChanges();
 
@@ -395,6 +425,41 @@ describe('WorkspacePage', () => {
     expect(fixture.nativeElement.textContent).toContain('Aprovação registrada');
   });
 
+  it('should open repair requests and budgets on separate client pages', async () => {
+    const fixture = TestBed.createComponent(WorkspacePage);
+    fixture.detectChanges();
+    Array.from(
+      fixture.nativeElement.querySelectorAll('.sidebar-bottom button') as NodeListOf<HTMLButtonElement>,
+    )
+      .find((button) => button.textContent?.includes('Portal do cliente'))
+      ?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const requestLink = Array.from(
+      fixture.nativeElement.querySelectorAll('.portal-nav-item') as NodeListOf<HTMLAnchorElement>,
+    ).find((link) => link.textContent?.includes('Solicitar conserto'));
+    requestLink?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/portal-request');
+    expect(fixture.nativeElement.querySelector('.repair-request-form')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.approve-panel')).toBeNull();
+
+    const budgetLink = Array.from(
+      fixture.nativeElement.querySelectorAll('.portal-nav-item') as NodeListOf<HTMLAnchorElement>,
+    ).find((link) => link.textContent?.includes('Orçamento'));
+    expect(budgetLink).toBeTruthy();
+    budgetLink?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/portal-budget');
+    expect(fixture.nativeElement.querySelector('.portal-greeting h1')?.textContent).toBe('Orçamento');
+    expect(fixture.nativeElement.querySelector('.repair-request-form')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.approve-panel')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).not.toContain('Previsão de entrega');
+  });
+
   it('should send a client repair request to the technician work queue', async () => {
     const fixture = TestBed.createComponent(WorkspacePage);
     fixture.detectChanges();
@@ -402,6 +467,13 @@ describe('WorkspacePage', () => {
       fixture.nativeElement.querySelectorAll('.sidebar-bottom button') as NodeListOf<HTMLButtonElement>,
     )
       .find((button) => button.textContent?.includes('Portal do cliente'))
+      ?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    Array.from(
+      fixture.nativeElement.querySelectorAll('.portal-nav-item') as NodeListOf<HTMLAnchorElement>,
+    )
+      .find((link) => link.textContent?.includes('Solicitar conserto'))
       ?.click();
     await fixture.whenStable();
     fixture.detectChanges();
