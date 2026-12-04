@@ -7,6 +7,7 @@ import { AtualizarUsuarioDTO } from './dtos/atualizar-usuario.dto';
 import { Usuario } from './entities/usuarios.entity';
 import { Cliente } from './entities/cliente.entity';
 import { Funcionario } from './entities/funcionario.entity';
+import { UsuarioPublico } from './interfaces/usuario-publico.interface';
 
 @Injectable()
 export class UsuariosService {
@@ -28,6 +29,24 @@ export class UsuariosService {
 
   buscarPorEmail(email: string) {
     return this.repository.findOneBy({ email });
+  }
+
+  async findById(id: number): Promise<UsuarioPublico | null> {
+    const usuario = await this.repository.findOneBy({ id });
+    return usuario ? this.toPublicUser(usuario) : null;
+  }
+
+  toPublicUser(usuario: Usuario): UsuarioPublico {
+    if (usuario.id === undefined) {
+      throw new NotFoundException('Usuario sem identificador');
+    }
+
+    return {
+      id_usuario: usuario.id,
+      email: usuario.email,
+      tipo_usuario: usuario.tipo_usuario,
+      ativo: usuario.ativo ?? true,
+    };
   }
 
   async criarUsuario(dto: CriarUsuarioDTO) {

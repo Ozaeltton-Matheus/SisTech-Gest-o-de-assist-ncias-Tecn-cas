@@ -1,14 +1,16 @@
-import { OrdemServicoModule } from './ordem_servico/ordem_servico.module';
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { UsuariosModule } from './usuarios/usuarios.module';
 import { AuthModule } from './auth/auth.module';
 import { AparelhosModule } from './aparelhos/aparelhos.module';
+import { OrdemServicoModule } from './ordem_servico/ordem_servico.module';
+import { UsuariosModule } from './usuarios/usuarios.module';
 
 @Module({
   imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRoot({
       type: 'postgres',
       host: process.env.DB_HOST || 'localhost',
@@ -20,10 +22,10 @@ import { AparelhosModule } from './aparelhos/aparelhos.module';
       synchronize: false,
       ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
     }),
-    UsuariosModule,
     AuthModule,
+    UsuariosModule,
     AparelhosModule,
-    OrdemServicoModule
+    OrdemServicoModule,
   ],
   controllers: [AppController],
   providers: [AppService],
