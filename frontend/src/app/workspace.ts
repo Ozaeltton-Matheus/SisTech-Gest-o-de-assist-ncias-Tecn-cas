@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { RepairRequestService } from './repair-request';
 
@@ -18,9 +18,11 @@ type Page =
   | 'budgets'
   | 'payments'
   | 'order-detail'
-  | 'portal';
+  | 'portal'
+  | 'portal-request'
+  | 'portal-budget';
 
-type ListPage = Exclude<Page, 'dashboard' | 'order-detail' | 'portal'>;
+type ListPage = Exclude<Page, 'dashboard' | 'order-detail' | 'portal' | 'portal-request' | 'portal-budget'>;
 
 interface Item {
   id: string;
@@ -35,7 +37,7 @@ interface Item {
 
 @Component({
   selector: 'app-workspace',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './workspace.html',
 })
 export class WorkspacePage {
@@ -158,7 +160,18 @@ export class WorkspacePage {
 
   protected get pageTitle(): string {
     if (this.activePage === 'order-detail') return 'Detalhe da ordem de serviço';
+    if (this.activePage === 'portal') return 'Meus reparos';
+    if (this.activePage === 'portal-request') return 'Solicitar conserto';
+    if (this.activePage === 'portal-budget') return 'Orçamento';
     return this.navigation.find((item) => item.page === this.activePage)?.label ?? 'Portal do cliente';
+  }
+
+  protected get isPortalArea(): boolean {
+    return (
+      this.activePage === 'portal' ||
+      this.activePage === 'portal-request' ||
+      this.activePage === 'portal-budget'
+    );
   }
 
   protected get pageDescription(): string {
@@ -676,7 +689,7 @@ export class WorkspacePage {
   }
 
   private syncPage(url: string): void {
-    const path = url.split('?')[0]?.split('/')[1] ?? 'dashboard';
+    const path = url.split(/[?#]/)[0]?.split('/')[1] ?? 'dashboard';
     const pages: Page[] = [
       'dashboard',
       'clients',
@@ -689,6 +702,8 @@ export class WorkspacePage {
       'payments',
       'order-detail',
       'portal',
+      'portal-request',
+      'portal-budget',
     ];
     this.activePage = pages.includes(path as Page) ? (path as Page) : 'dashboard';
     if (this.activePage === 'orders') {
@@ -702,7 +717,13 @@ export class WorkspacePage {
   }
 
   private isListPage(page: Page): page is ListPage {
-    return page !== 'dashboard' && page !== 'order-detail' && page !== 'portal';
+    return (
+      page !== 'dashboard' &&
+      page !== 'order-detail' &&
+      page !== 'portal' &&
+      page !== 'portal-request' &&
+      page !== 'portal-budget'
+    );
   }
 
   protected get userInitials(): string {
