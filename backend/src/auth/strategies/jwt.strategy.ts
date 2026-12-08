@@ -1,3 +1,4 @@
+
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
@@ -29,10 +30,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     const usuario = await this.usuariosService.findById(payload.sub);
+
     if (!usuario || !usuario.ativo) {
       throw new UnauthorizedException();
     }
 
-    return usuario;
+    return {
+      id_usuario: usuario.id_usuario!,
+      email: usuario.email,
+      tipo_usuario: usuario.tipo_usuario,
+      ativo: usuario.ativo,
+    };
   }
 }
