@@ -1,3 +1,4 @@
+import { OrdensServicoService, OrdemServico } from './ordens-servico.service';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -48,6 +49,7 @@ export class WorkspacePage {
   }
 
   private readonly router = inject(Router);
+  private readonly ordensServicoService = inject(OrdensServicoService);
   private readonly repairRequests = inject(RepairRequestService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly http = inject(HttpClient);
@@ -254,6 +256,43 @@ export class WorkspacePage {
 
   protected saveRecord(): void {
     if (!this.isListPage(this.activePage)) return;
+
+    if (this.activePage === 'orders') {
+      const cliente = this.draft['customer']?.trim();
+      const equipamento = this.draft['name']?.trim();
+      const defeitoRelatado = this.draft['detail']?.trim();
+
+      if (!cliente || !equipamento || !defeitoRelatado) {
+        this.showToast('Preencha todos os campos da ordem de serviço.');
+        return;
+      }
+
+      this.ordensServicoService
+        .criar({ cliente, equipamento, defeitoRelatado })
+        .subscribe({
+          next: (ordem) => {
+            const item = this.converterOrdem(ordem);
+
+            this.records.orders.unshift(item);
+            this.selectedItem = item;
+            this.showCreateDialog = false;
+            this.draft = {};
+
+            this.showToast('Ordem de serviço cadastrada com sucesso.');
+            this.cdr.detectChanges();
+          },
+          error: (erro) => {
+            console.error('Erro ao cadastrar ordem de serviço:', erro);
+            this.showToast(
+              'Não foi possível cadastrar a ordem. Confira os dados e o backend.',
+            );
+            this.cdr.detectChanges();
+          },
+        });
+
+      return;
+    }
+
     const name = this.draft['name']?.trim() || this.draft['customer']?.trim();
     if (!name) {
       this.showToast('Preencha pelo menos o nome do registro.');
@@ -277,7 +316,6 @@ export class WorkspacePage {
         valor: valorNumerico,
       };
 
-      
       this.http.post(`${this.apiUrl}/servicos`, payload, { headers }).subscribe({
         next: () => {
           this.showCreateDialog = false;
@@ -293,8 +331,82 @@ export class WorkspacePage {
       return;
     }
 
-    this.showToast('Endpoint de cadastro para este recurso ainda não está conectado.');
+    const list = this.records[this.activePage];
+    const row: Item = {
+      id: `${this.activePage.slice(0, 3).toUpperCase()}-${String(Date.now()).slice(-4)}`,
+      name,
+      detail: this.draft['detail']?.trim() || this.draft['category']?.trim() || 'Registro adicionado nesta demonstração',
+      category: this.draft['category']?.trim() || '—',
+      status:
+        this.activePage === 'payments'
+          ? 'Pendente'
+          : this.activePage === 'appointments'
+            ? 'Confirmado'
+            : this.activePage === 'budgets'
+              ? 'Pendente'
+              : 'Ativo',
+      value: this.draft['value']?.trim() || 'A definir',
+      customer: this.draft['customer']?.trim() || name,
+      date: this.draft['date']?.trim() || '14/10/2026',
+    };
+    list.unshift(row);
+    this.selectedItem = row;
+    this.showCreateDialog = false;
+    this.showToast('Registro adicionado à lista desta demonstração.');
     this.cdr.detectChanges();
+  }
+
+  private carregarOrdens(): void {
+    this.ordensServicoService.listar().subscribe({
+      next: (ordens) => {
+        const itens = ordens.map((ordem) => this.converterOrdem(ordem));
+
+        this.records.orders.splice(
+          0,
+          this.records.orders.length,
+          ...itens,
+        );
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.showToast(
+          'Não foi possível carregar as ordens. Verifique se o backend está ativo.',
+        );
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private converterOrdem(ordem: OrdemServico): Item {
+    const statusMap: Record<string, string> = {
+      RECEBIDO: 'Recebida',
+      EM_ANALISE: 'Em diagnóstico',
+      EM_REPARO: 'Em reparo',
+      AGUARDANDO_PECA: 'Aguardando peça',
+      PRONTO: 'Pronta',
+      ENTREGUE: 'Entregue',
+    };
+
+    const valorTotal =
+      (ordem.valorMaoDeObra ?? 0) + (ordem.valorPecas ?? 0);
+
+    return {
+      id: `OS #${ordem.id}`,
+      name: ordem.cliente,
+      detail: `${ordem.equipamento} · ${ordem.defeitoRelatado}`,
+      category: ordem.diagnostico ?? 'Sem diagnóstico',
+      status: statusMap[ordem.status] ?? ordem.status ?? 'Recebida',
+      value:
+        ordem.valorMaoDeObra !== undefined ||
+          ordem.valorPecas !== undefined
+          ? valorTotal.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+          })
+          : 'A definir',
+      customer: ordem.cliente,
+      date: new Date(ordem.criadaEm).toLocaleDateString('pt-BR'),
+    };
   }
 
   protected chooseItem(item: Item): void {
@@ -604,6 +716,9 @@ export class WorkspacePage {
       'portal',
     ];
     this.activePage = pages.includes(path as Page) ? (path as Page) : 'dashboard';
+    if (this.activePage === 'orders') {
+      this.carregarOrdens();
+    }
     if (this.activePage !== 'order-detail') {
       this.selectedItem = null;
     }
@@ -766,411 +881,3 @@ export class WorkspacePage {
     });
   }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

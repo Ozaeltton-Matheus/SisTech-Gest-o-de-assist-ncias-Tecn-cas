@@ -1,13 +1,13 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, JoinColumn, ManyToOne, OneToMany } from "typeorm";
+import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, JoinColumn, OneToOne, OneToMany } from "typeorm";
 import { Usuario } from "./usuarios.entity";
-import { Aparelho } from "src/aparelhos/entities/aparelhos.entity";
-
+import { Aparelho } from '../../aparelhos/entities/aparelhos.entity';
+import { OrdemServico } from '../../ordem_servico/entities/ordem_servico.entity';
 @Entity('cliente')
 export class Cliente {
-    @PrimaryGeneratedColumn({name: 'id_cliente'})
+    @PrimaryGeneratedColumn({ name: 'id_cliente' })
     id!: number;
 
-    @ManyToOne(() => Usuario, usuario => usuario.clientes)
+    @OneToOne(() => Usuario, usuario => usuario.clientes)
     @JoinColumn({ name: 'id_usuario' })
     usuario!: Usuario;
 
@@ -26,6 +26,9 @@ export class Cliente {
     @CreateDateColumn({ name: 'data_cadastro', type: 'timestamptz' })
     data_cadastro!: Date;
 
-    @OneToMany(() => Aparelho, aparelho => aparelho.cliente)
+    @OneToMany(() => Aparelho, (aparelho: Aparelho) => aparelho.cliente)
     aparelhos!: Aparelho[];
+
+    @OneToMany(() => OrdemServico, ordem_servico => ordem_servico.clientes)
+    ordens_servico!: OrdemServico[];
 }
