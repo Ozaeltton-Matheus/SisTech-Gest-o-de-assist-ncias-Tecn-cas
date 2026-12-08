@@ -7,7 +7,8 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { LocalStrategy } from './guards/strategies/local.strategies';
 import { JwtStrategy } from './guards/strategies/jwt.strategy';
-import { LocalAuthGuard } from './guards/jwt-auth.guard';
+import { LocalAuthGuard, JwtAuthGuard } from './guards/jwt-auth.guard';
+import { RolesGuard } from './roles.guard';
 
 @Module({
   imports: [
@@ -19,6 +20,14 @@ import { LocalAuthGuard } from './guards/jwt-auth.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, LocalStrategy, JwtStrategy, LocalAuthGuard],
+  providers: [
+    AuthService,
+    LocalStrategy,
+    JwtStrategy,
+    LocalAuthGuard,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
+  exports: [JwtAuthGuard, RolesGuard],
 })
 export class AuthModule {}
