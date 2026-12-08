@@ -4,11 +4,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Aparelho } from './entities/aparelhos.entity';
 import { Marca } from './entities/marca.entity';
 import { Modelo } from './entities/modelo.entity';
-import { Cliente } from 'src/usuarios/entities/cliente.entity';
+import { Cliente } from '../usuarios/entities/cliente.entity';
+import { OrdemServico } from '../ordem_servico/entities/ordem_servico.entity';
 import { Tipo_aparelho } from './entities/tipo_aparelho.entity';
 import { Repository } from 'typeorm';
 import { AtualizarAparelhoDTO } from './dto/update-aparelho.dto';
-import { OrdemServico } from 'src/ordem_servico/entities/ordem_servico.entity';
 
 @Injectable()
 export class AparelhosService {

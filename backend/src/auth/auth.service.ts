@@ -1,16 +1,15 @@
 import { UsuariosService } from './../usuarios/usuarios.service';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { Injectable } from '@nestjs/common';
-import { Any } from 'typeorm';
-import { access } from 'fs';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { UsuarioPublico } from '../usuarios/interfaces/usuario-publico.interface';
 
 @Injectable()
 export class AuthService {
     constructor(
         private readonly usuariosService: UsuariosService,
         private readonly jwtService: JwtService,
-    ) {}
+    ) { }
 
     async validarUsuario(email: string, senha: string,) {
         const usuario = await this.usuariosService.buscarPorEmail(email);
@@ -20,23 +19,37 @@ export class AuthService {
         }
 
         const SenhaValida = await bcrypt.compare(senha, usuario.senha);
-        if(!SenhaValida){
+        if (!SenhaValida) {
             return null;
         }
 
         const { senha: _senha, ...principal } = usuario;
         return principal;
-        
-        }
-        async login(usuario: any){
-            const payload = {
-                sub: usuario?.id,
-                email: usuario?.email,
-                tipo_usuario: usuario?.tipo_usuario,
-            };
-            return{
-                access_token: this.jwtService.sign(payload),
-            }
-        }
+
     }
+    async validateUser(email: string, senha: string): Promise<UsuarioPublico> {
+        const usuario = await this.validarUsuario(email, senha);
+        if (!usuario || usuario.id === undefined) {
+            throw new UnauthorizedException('Credenciais inválidas');
+        }
+
+        return {
+            id_usuario: usuario.id,
+            email: usuario.email,
+            tipo_usuario: usuario.tipo_usuario,
+            ativo: usuario.ativo ?? true,
+        };
+    }
+
+    async login(usuario: UsuarioPublico) {
+        const payload = {
+            sub: usuario.id_usuario,
+            email: usuario.email,
+        };
+
+        return {
+            access_token: this.jwtService.sign(payload),
+        };
+    }
+}
 

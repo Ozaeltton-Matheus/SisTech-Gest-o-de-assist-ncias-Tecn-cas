@@ -8,10 +8,10 @@ import {
   OneToMany
 } from 'typeorm';
 import { Usuario } from './usuarios.entity';
-import { OrdemServico } from 'src/ordem_servico/entities/ordem_servico.entity';
-import { HistoricoStatusOS } from 'src/ordem_servico/entities/historico_status_os.entity';
-import { AcaoReparo } from 'src/ordem_servico/entities/acao_reparo.entity';
-import { Diagnostico } from 'src/ordem_servico/entities/diagnostico.entity';
+import { OrdemServico } from '../../ordem_servico/entities/ordem_servico.entity';
+import { HistoricoStatusOS } from '../../ordem_servico/entities/historico_status_os.entity';
+import { AcaoReparo } from '../../ordem_servico/entities/acao_reparo.entity';
+import { Diagnostico } from '../../ordem_servico/entities/diagnostico.entity';
 
 @Entity('funcionario')
 export class Funcionario {
@@ -25,7 +25,7 @@ export class Funcionario {
   @Column({ name: 'nome', type: 'varchar', length: 150 })
   nome!: string;
 
-  @Column({ name:'cpf', type: 'varchar', length: 14, unique: true })
+  @Column({ name: 'cpf', type: 'varchar', length: 14, unique: true })
   cpf!: string;
 
   @Column({ name: 'telefone', type: 'varchar', length: 20 })
@@ -43,13 +43,18 @@ export class Funcionario {
   @OneToMany(() => OrdemServico, ordem_servico => ordem_servico.funcionarios)
   ordens_servico!: OrdemServico[];
 
-  @OneToMany(() => HistoricoStatusOS, historico_status_os => historico_status_os.funcionarios)
+  @OneToMany(
+    () => HistoricoStatusOS,
+    historico => historico.funcionarios,
+  )
   historico_status_os!: HistoricoStatusOS[];
 
-  @OneToMany(() => AcaoReparo, acaoReparo => acaoReparo.funcionarios)
+  @OneToMany(() => AcaoReparo, acao => acao.funcionarios)
   acoes_reparo!: AcaoReparo[];
 
-  @OneToMany(() => Diagnostico, diagnostico => diagnostico.funcionarios)
-  diagnosticos!: Diagnostico;
+  @OneToMany(
+    () => Diagnostico,
+    diagnostico => diagnostico.funcionarios,
+  )
+  diagnosticos!: Diagnostico[];
 }
-

@@ -1,8 +1,7 @@
 import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, JoinColumn, OneToOne, OneToMany } from "typeorm";
 import { Usuario } from "./usuarios.entity";
-import { Aparelho } from "src/aparelhos/entities/aparelhos.entity";
-import { OrdemServico } from "src/ordem_servico/entities/ordem_servico.entity";
-
+import { Aparelho } from '../../aparelhos/entities/aparelhos.entity';
+import { OrdemServico } from '../../ordem_servico/entities/ordem_servico.entity';
 @Entity('cliente')
 export class Cliente {
     @PrimaryGeneratedColumn({ name: 'id_cliente' })
@@ -27,7 +26,7 @@ export class Cliente {
     @CreateDateColumn({ name: 'data_cadastro', type: 'timestamptz' })
     data_cadastro!: Date;
 
-    @OneToOne(() => Aparelho, aparelho => aparelho.cliente)
+    @OneToMany(() => Aparelho, (aparelho: Aparelho) => aparelho.cliente)
     aparelhos!: Aparelho[];
 
     @OneToMany(() => OrdemServico, ordem_servico => ordem_servico.clientes)
