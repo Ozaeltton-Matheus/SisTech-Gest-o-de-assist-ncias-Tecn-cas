@@ -56,6 +56,10 @@ export class WorkspacePage {
   protected isMobileMenuOpen = false;
   protected toast = '';
   protected draft: Record<string, string> = {};
+  protected deviceClients: any[] = [];
+  protected deviceBrands: any[] = [];
+  protected deviceTypes: any[] = [];
+  protected deviceModels: any[] = [];
   protected portalApproved = false;
   protected portalConsent = false;
   protected notificationOpen = false;
@@ -297,9 +301,10 @@ export class WorkspacePage {
     }
   }
 
-  protected openCreateDialog(): void {
+protected openCreateDialog(): void {
     this.draft = {};
     this.showCreateDialog = true;
+    if (this.activePage === 'devices') this.loadDeviceOptions();
   }
 
   protected closeCreateDialog(): void {
@@ -309,6 +314,48 @@ export class WorkspacePage {
   protected saveRecord(): void {
     if (!this.isListPage(this.activePage)) return;
 
+    if (this.activePage === 'devices') {
+      const token = localStorage.getItem('sistecnica-token');
+      if (!token) {
+        this.showToast('Sua sessÃ£o expirou. FaÃ§a login novamente.');
+        return;
+      }
+
+      const payload = {
+        id_cliente: Number(this.draft['id_cliente']),
+        id_tipo: Number(this.draft['id_tipo']),
+        id_marca: Number(this.draft['id_marca']),
+        id_modelo: Number(this.draft['id_modelo']),
+        descricao: this.draft['descricao']?.trim() || '',
+      };
+
+      if (
+        !Number.isInteger(payload.id_cliente) || payload.id_cliente <= 0 ||
+        !Number.isInteger(payload.id_tipo) || payload.id_tipo <= 0 ||
+        !Number.isInteger(payload.id_marca) || payload.id_marca <= 0 ||
+        !Number.isInteger(payload.id_modelo) || payload.id_modelo <= 0 ||
+        !payload.descricao
+      ) {
+        this.showToast('Selecione cliente, tipo, marca e modelo e informe a descriÃ§Ã£o.');
+        return;
+      }
+
+      const headers = { Authorization: `Bearer ${token}` };
+      this.http.post('https://sistech-api.onrender.com/aparelhos', payload, { headers }).subscribe({
+        next: () => {
+          this.showCreateDialog = false;
+          this.draft = {};
+          this.showToast('Aparelho cadastrado no banco de dados!');
+          this.loadDevices();
+        },
+        error: (erro) => {
+          console.error('Erro ao cadastrar aparelho:', erro);
+          const mensagem = erro?.error?.message;
+          this.showToast(Array.isArray(mensagem) ? mensagem.join(' ') : mensagem || 'Erro ao cadastrar aparelho. Confira os dados.');
+        },
+      });
+      return;
+    }
     if (this.activePage === 'orders') {
       const cliente = this.draft['customer']?.trim();
       const equipamento = this.draft['name']?.trim();
@@ -709,6 +756,7 @@ export class WorkspacePage {
     if (this.activePage === 'orders') {
       this.carregarOrdens();
     }
+    if (this.activePage === 'devices') this.loadDevices();
     if (this.activePage !== 'order-detail') {
       this.selectedItem = null;
     }
@@ -808,20 +856,60 @@ export class WorkspacePage {
       },
     });
 
+
+  }
+  private loadDeviceOptions(): void {
+    const token = localStorage.getItem('sistecnica-token');
+    if (!token) {
+      this.showToast('FaÃ§a login novamente para cadastrar aparelhos.');
+      return;
+    }
+    const headers = { Authorization: `Bearer ${token}` };
+
+    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos/clientes', { headers }).subscribe({
+      next: (items) => { this.deviceClients = items ?? []; this.cdr.detectChanges(); },
+      error: (erro) => { console.error('Erro ao carregar clientes para aparelhos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os clientes.'); },
+    });
+    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos/marcas', { headers }).subscribe({
+      next: (items) => { this.deviceBrands = items ?? []; this.cdr.detectChanges(); },
+      error: (erro) => { console.error('Erro ao carregar marcas:', erro); this.showToast('NÃ£o foi possÃ­vel carregar as marcas.'); },
+    });
+    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos/tipos', { headers }).subscribe({
+      next: (items) => { this.deviceTypes = items ?? []; this.cdr.detectChanges(); },
+      error: (erro) => { console.error('Erro ao carregar tipos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os tipos de aparelho.'); },
+    });
+    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos/modelos', { headers }).subscribe({
+      next: (items) => { this.deviceModels = items ?? []; this.cdr.detectChanges(); },
+      error: (erro) => { console.error('Erro ao carregar modelos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os modelos.'); },
+    });
+  }
+
+  private loadDevices(): void {
+    const token = localStorage.getItem('sistecnica-token');
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+
     this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos', { headers }).subscribe({
       next: (aparelhos) => {
-        const reais: Item[] = (aparelhos ?? []).map((a) => ({
-          id: `APL-${a.id}`,
-          name: `${a.marca || ''} ${a.modelo || a.nome || 'Aparelho'}`.trim(),
-          detail: `${a.tipo || 'Equipamento'} · Série: ${a.numero_serie || '—'}`,
-          category: a.tipo || 'Equipamento',
-          status: 'Na assistência',
-          value: '—',
-          customer: a.cliente?.nome || 'Cliente',
-          date: 'Hoje',
-        }));
-        if (reais.length) this.records.devices.unshift(...reais);
+        const reais: Item[] = (aparelhos ?? []).map((a) => {
+          const marca = a.marcas?.nome ?? a.marca?.nome ?? '';
+          const modelo = a.modelos?.nome ?? a.modelo?.nome ?? '';
+          const tipo = a.tipo_aparelhos?.nome ?? a.tipo_aparelho?.nome ?? 'Equipamento';
+          return {
+            id: `APL-${a.id_aparelho ?? a.id}`,
+            name: `${marca} ${modelo}`.trim() || a.descricao || 'Aparelho',
+            detail: `${tipo} Â· ${a.descricao || 'Sem descriÃ§Ã£o'}`,
+            category: tipo,
+            status: 'Cadastrado',
+            value: 'â€”',
+            customer: a.cliente?.nome || 'Cliente',
+            date: a.data_cadastro ? new Date(a.data_cadastro).toLocaleDateString('pt-BR') : 'Hoje',
+          };
+        });
+        this.records.devices.splice(0, this.records.devices.length, ...reais);
+        this.cdr.detectChanges();
       },
+      error: (erro) => console.error('Erro ao carregar aparelhos:', erro),
     });
   }
   private loadServices(): void {
