@@ -56,7 +56,7 @@ export class LoginPage {
 
     this.http
       .post<{ access_token: string }>(apiUrl('/auth/login'), {
-        email: this.loginForm.controls.email.value,
+        email: this.loginForm.controls.email.value.trim().toLocaleLowerCase('pt-BR'),
         senha: this.loginForm.controls.password.value,
       })
       .subscribe({
@@ -66,17 +66,13 @@ export class LoginPage {
           const headers = { Authorization: `Bearer ${res.access_token}` };
           localStorage.setItem('sistech-email', payload.email);
           localStorage.removeItem('sistech-role');
-          const userRequest = payload.sub
-            ? this.http.get<any>(apiUrl(`/usuarios/${payload.sub}`), { headers })
-            : this.http.get<any[]>(apiUrl('/usuarios'), { headers });
-          userRequest.subscribe({
-            next: (resultado) => {
-              const usuario = Array.isArray(resultado)
-                ? resultado.find((item) =>
-                    String(item.email ?? '').toLocaleLowerCase() ===
-                    String(payload.email ?? '').toLocaleLowerCase(),
-                  )
-                : resultado;
+          if (!payload.sub) {
+            this.isSubmitting = false;
+            this.feedback = 'Não foi possível validar a sessão criada.';
+            return;
+          }
+          this.http.get<any>(apiUrl(`/usuarios/${payload.sub}`), { headers }).subscribe({
+            next: (usuario) => {
               const tipoUsuario = usuario?.tipo_usuario;
               if (!tipoUsuario) {
                 this.isSubmitting = false;

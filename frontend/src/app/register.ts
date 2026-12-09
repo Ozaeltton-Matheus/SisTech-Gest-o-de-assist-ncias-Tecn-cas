@@ -112,7 +112,7 @@ export class RegistrationPage {
     this.http
       .post(apiUrl('/usuarios'), {
         nome: name,
-        email,
+        email: email.trim().toLocaleLowerCase('pt-BR'),
         senha: password,
         cpf: document,
         endereco: 'Não informado',
