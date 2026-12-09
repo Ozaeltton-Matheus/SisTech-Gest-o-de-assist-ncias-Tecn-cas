@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
-import { RepairRequestService } from './repair-request';
+import { apiUrl } from './api-url';
 
 type Page =
   | 'dashboard'
@@ -43,7 +43,6 @@ interface Item {
 export class WorkspacePage {
   private readonly router = inject(Router);
   private readonly ordensServicoService = inject(OrdensServicoService);
-  private readonly repairRequests = inject(RepairRequestService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly http = inject(HttpClient);
   protected activePage: Page = 'dashboard';
@@ -60,6 +59,7 @@ export class WorkspacePage {
   protected deviceBrands: any[] = [];
   protected deviceTypes: any[] = [];
   protected deviceModels: any[] = [];
+  protected orderDevices: any[] = [];
   protected portalApproved = false;
   protected portalConsent = false;
   protected notificationOpen = false;
@@ -85,70 +85,15 @@ export class WorkspacePage {
     { page: 'payments', label: 'Pagamentos', icon: '＄' },
   ];
 
-  protected readonly records: Record<ListPage, Item[]> = {
-    clients: [
-      { id: 'CLI-001', name: 'Ana Costa', detail: 'ana.costa@email.com · (11) 99912-3401', category: '4 aparelhos', status: 'Ativo', value: 'R$ 480,00', customer: 'Ana Costa', date: '12/10/2026' },
-      { id: 'CLI-002', name: 'Bruno Lima', detail: 'bruno.lima@email.com · (11) 99823-4502', category: '2 aparelhos', status: 'Ativo', value: 'R$ 650,00', customer: 'Bruno Lima', date: '09/10/2026' },
-      { id: 'CLI-003', name: 'Carla Mendes', detail: 'carla.mendes@email.com · (11) 99734-5603', category: '3 aparelhos', status: 'Ativo', value: 'R$ 320,00', customer: 'Carla Mendes', date: '08/10/2026' },
-      { id: 'CLI-004', name: 'Diego Santos', detail: 'diego.santos@email.com · (11) 99645-6704', category: '1 aparelho', status: 'Ativo', value: 'R$ 420,00', customer: 'Diego Santos', date: '07/10/2026' },
-      { id: 'CLI-005', name: 'Elisa Rocha', detail: 'elisa.rocha@email.com · (11) 99556-7805', category: '2 aparelhos', status: 'Ativo', value: 'R$ 380,00', customer: 'Elisa Rocha', date: '05/10/2026' },
-      { id: 'CLI-006', name: 'Felipe Alves', detail: 'felipe.alves@email.com · (11) 99467-8906', category: '1 aparelho', status: 'Ativo', value: 'R$ 150,00', customer: 'Felipe Alves', date: '04/10/2026' },
-      { id: 'CLI-007', name: 'Gabriela Nunes', detail: 'gabriela.nunes@email.com · (11) 99378-9007', category: '2 aparelhos', status: 'Ativo', value: 'R$ 300,00', customer: 'Gabriela Nunes', date: '03/10/2026' },
-      { id: 'CLI-008', name: 'Henrique Melo', detail: 'henrique.melo@email.com · (11) 99289-0108', category: '1 aparelho', status: 'Inativo', value: 'R$ 0,00', customer: 'Henrique Melo', date: '01/10/2026' },
-    ],
-    devices: [
-      { id: 'APL13-0821', name: 'iPhone 13', detail: 'Apple · Smartphone · Ana Costa', category: 'Smartphone', status: 'Na assistência', value: 'OS #1048', customer: 'Ana Costa', date: '12/10/2026' },
-      { id: 'DELL-9142', name: 'Dell Inspiron 15', detail: 'Dell · Notebook · Bruno Lima', category: 'Notebook', status: 'Na assistência', value: 'OS #1047', customer: 'Bruno Lima', date: '10/10/2026' },
-      { id: 'SMAS-A317', name: 'Galaxy A54', detail: 'Samsung · Smartphone · Carla Mendes', category: 'Smartphone', status: 'Disponível', value: 'OS #1046', customer: 'Carla Mendes', date: '08/10/2026' },
-      { id: 'LG43-1208', name: 'Smart TV LG 43″', detail: 'LG · Televisor · Diego Santos', category: 'Televisor', status: 'Em reparo', value: 'OS #1045', customer: 'Diego Santos', date: '07/10/2026' },
-      { id: 'LNV-2203', name: 'Lenovo IdeaPad 3', detail: 'Lenovo · Notebook · Elisa Rocha', category: 'Notebook', status: 'Em diagnóstico', value: 'OS #1044', customer: 'Elisa Rocha', date: '05/10/2026' },
-      { id: 'PS5-6672', name: 'PlayStation 5', detail: 'Sony · Console · Felipe Alves', category: 'Console', status: 'Aguardando peça', value: 'OS #1043', customer: 'Felipe Alves', date: '04/10/2026' },
-    ],
-    technicians: [
-      { id: 'TEC-001', name: 'Lucas Martins', detail: '(11) 99111-2201 · Notebooks e computadores', category: '2 ordens atribuídas', status: 'Em atendimento', value: '2 / 4', customer: 'Lucas Martins', date: 'Hoje' },
-      { id: 'TEC-002', name: 'Marina Souza', detail: '(11) 99222-3302 · Smartphones e tablets', category: '2 ordens atribuídas', status: 'Em atendimento', value: '2 / 4', customer: 'Marina Souza', date: 'Hoje' },
-      { id: 'TEC-003', name: 'Rafael Oliveira', detail: '(11) 99333-4403 · Televisores e consoles', category: '2 ordens atribuídas', status: 'Disponível', value: '2 / 4', customer: 'Rafael Oliveira', date: 'Hoje' },
-      { id: 'TEC-004', name: 'Juliana Ferreira', detail: '(11) 99444-5504 · Tablets e áudio', category: '0 ordens atribuídas', status: 'Disponível', value: '0 / 4', customer: 'Juliana Ferreira', date: 'Hoje' },
-    ],
-    services: [
-      { id: 'SER-001', name: 'Troca de tela', detail: 'Substituição de tela e testes de imagem e toque.', category: 'Smartphone', status: 'Ativo', value: 'R$ 180,00', customer: '—', date: '2 dias úteis' },
-      { id: 'SER-002', name: 'Troca de SSD e instalação', detail: 'Substituição e configuração de unidade SSD.', category: 'Notebook', status: 'Ativo', value: 'R$ 200,00', customer: '—', date: '3 dias úteis' },
-      { id: 'SER-003', name: 'Troca de bateria', detail: 'Substituição de bateria e teste de autonomia.', category: 'Smartphone', status: 'Ativo', value: 'R$ 120,00', customer: '—', date: '1 dia útil' },
-      { id: 'SER-004', name: 'Troca de barras de LED', detail: 'Substituição do conjunto de iluminação.', category: 'Televisor', status: 'Ativo', value: 'R$ 160,00', customer: '—', date: '4 dias úteis' },
-      { id: 'SER-005', name: 'Limpeza preventiva', detail: 'Limpeza interna e revisão de componentes.', category: 'Console', status: 'Ativo', value: 'R$ 150,00', customer: '—', date: '2 dias úteis' },
-      { id: 'SER-006', name: 'Troca de conector de carga', detail: 'Substituição e testes de carregamento.', category: 'Tablet / áudio', status: 'Ativo', value: 'R$ 140,00', customer: '—', date: '3 dias úteis' },
-    ],
-    orders: [
-      { id: 'OS #1048', name: 'Ana Costa', detail: 'iPhone 13 · Troca de tela', category: 'Marina Souza', status: 'Aguard. aprovação', value: 'R$ 480,00', customer: 'Ana Costa', date: '16/10/2026' },
-      { id: 'OS #1047', name: 'Bruno Lima', detail: 'Dell Inspiron 15 · Reparo', category: 'Lucas Martins', status: 'Em reparo', value: 'R$ 650,00', customer: 'Bruno Lima', date: '15/10/2026' },
-      { id: 'OS #1046', name: 'Carla Mendes', detail: 'Galaxy A54 · Troca de tela', category: 'Marina Souza', status: 'Concluída', value: 'R$ 320,00', customer: 'Carla Mendes', date: '14/10/2026' },
-      { id: 'OS #1045', name: 'Diego Santos', detail: 'Smart TV LG 43″ · Diagnóstico', category: 'Rafael Oliveira', status: 'Aguard. peça', value: 'R$ 420,00', customer: 'Diego Santos', date: '13/10/2026' },
-      { id: 'OS #1044', name: 'Elisa Rocha', detail: 'Lenovo IdeaPad 3 · Diagnóstico', category: 'Lucas Martins', status: 'Em diagnóstico', value: 'A definir', customer: 'Elisa Rocha', date: '13/10/2026' },
-      { id: 'OS #1043', name: 'Felipe Alves', detail: 'PlayStation 5 · Reparo', category: 'Rafael Oliveira', status: 'Recebida', value: 'R$ 380,00', customer: 'Felipe Alves', date: '12/10/2026' },
-      { id: 'OS #1042', name: 'Gabriela Nunes', detail: 'iPad 9ª geração · Reparo', category: 'Juliana Ferreira', status: 'Entregue', value: 'R$ 300,00', customer: 'Gabriela Nunes', date: '10/10/2026' },
-      { id: 'OS #1041', name: 'Henrique Melo', detail: 'JBL Flip 6 · Diagnóstico', category: 'Juliana Ferreira', status: 'Cancelada', value: 'R$ 0,00', customer: 'Henrique Melo', date: '09/10/2026' },
-    ],
-    appointments: [
-      { id: 'AGE-026', name: 'Carla Mendes', detail: 'Retirada · Galaxy A54', category: 'Marina Souza', status: 'Confirmado', value: '14:00', customer: 'Carla Mendes', date: '14/10/2026' },
-      { id: 'AGE-027', name: 'Felipe Alves', detail: 'Diagnóstico · PlayStation 5', category: 'Rafael Oliveira', status: 'Confirmado', value: '10:00', customer: 'Felipe Alves', date: '14/10/2026' },
-      { id: 'AGE-028', name: 'Ana Costa', detail: 'Contato sobre orçamento', category: 'Marina Souza', status: 'Pendente', value: '16:30', customer: 'Ana Costa', date: '14/10/2026' },
-      { id: 'AGE-029', name: 'Bruno Lima', detail: 'Entrega de aparelho', category: 'Lucas Martins', status: 'Realizado', value: '09:00', customer: 'Bruno Lima', date: '13/10/2026' },
-    ],
-    budgets: [
-      { id: 'ORC-048', name: 'Ana Costa', detail: 'OS #1048 · Troca de tela do iPhone 13', category: 'Enviado hoje', status: 'Pendente', value: 'R$ 480,00', customer: 'Ana Costa', date: '16/10/2026' },
-      { id: 'ORC-047', name: 'Bruno Lima', detail: 'OS #1047 · Reparo de notebook', category: 'Aprovado pelo cliente', status: 'Aprovado', value: 'R$ 650,00', customer: 'Bruno Lima', date: '14/10/2026' },
-      { id: 'ORC-046', name: 'Carla Mendes', detail: 'OS #1046 · Troca de tela', category: 'Aprovado · WhatsApp', status: 'Aprovado', value: 'R$ 320,00', customer: 'Carla Mendes', date: '13/10/2026' },
-      { id: 'ORC-045', name: 'Diego Santos', detail: 'OS #1045 · Troca de barras de LED', category: 'Aprovado pelo cliente', status: 'Aprovado', value: 'R$ 420,00', customer: 'Diego Santos', date: '13/10/2026' },
-      { id: 'ORC-041', name: 'Henrique Melo', detail: 'OS #1041 · Diagnóstico de áudio', category: 'Cliente recusou', status: 'Recusado', value: 'R$ 150,00', customer: 'Henrique Melo', date: '09/10/2026' },
-    ],
-    payments: [
-      { id: 'PAG-048', name: 'Ana Costa', detail: 'Total do serviço · OS #1048', category: 'A definir', status: 'Pendente', value: 'R$ 480,00', customer: 'Ana Costa', date: '16/10/2026' },
-      { id: 'PAG-047', name: 'Bruno Lima', detail: 'Saldo restante · OS #1047', category: 'A definir', status: 'Pendente', value: 'R$ 450,00', customer: 'Bruno Lima', date: '15/10/2026' },
-      { id: 'PAG-046', name: 'Diego Santos', detail: 'Total do serviço · OS #1045', category: 'Pix', status: 'Atrasado', value: 'R$ 420,00', customer: 'Diego Santos', date: '13/10/2026' },
-      { id: 'PAG-045', name: 'Carla Mendes', detail: 'Pagamento integral · OS #1046', category: 'Pix', status: 'Pago', value: 'R$ 320,00', customer: 'Carla Mendes', date: '14/10/2026' },
-      { id: 'PAG-044', name: 'Bruno Lima', detail: 'Entrada · OS #1047', category: 'Pix', status: 'Pago', value: 'R$ 200,00', customer: 'Bruno Lima', date: '12/10/2026' },
-      { id: 'PAG-043', name: 'Gabriela Nunes', detail: 'Pagamento integral · OS #1042', category: 'Cartão', status: 'Pago', value: 'R$ 300,00', customer: 'Gabriela Nunes', date: '10/10/2026' },
-    ],
+   protected readonly records: Record<ListPage, Item[]> = {
+    clients: [],
+    devices: [],
+    technicians: [],
+    services: [],
+    orders: [],
+    appointments: [],
+    budgets: [],
+    payments: [],
   };
 
   constructor() {
@@ -305,6 +250,10 @@ protected openCreateDialog(): void {
     this.draft = {};
     this.showCreateDialog = true;
     if (this.activePage === 'devices') this.loadDeviceOptions();
+  if (this.activePage === 'orders') {
+    this.loadDeviceOptions();
+    this.loadOrderDevices();
+  }
   }
 
   protected closeCreateDialog(): void {
@@ -315,7 +264,7 @@ protected openCreateDialog(): void {
     if (!this.isListPage(this.activePage)) return;
 
     if (this.activePage === 'devices') {
-      const token = localStorage.getItem('sistecnica-token');
+      const token = localStorage.getItem('sistech-token');
       if (!token) {
         this.showToast('Sua sessÃ£o expirou. FaÃ§a login novamente.');
         return;
@@ -341,7 +290,7 @@ protected openCreateDialog(): void {
       }
 
       const headers = { Authorization: `Bearer ${token}` };
-      this.http.post('https://sistech-api.onrender.com/aparelhos', payload, { headers }).subscribe({
+      this.http.post(apiUrl('/aparelhos'), payload, { headers }).subscribe({
         next: () => {
           this.showCreateDialog = false;
           this.draft = {};
@@ -357,17 +306,19 @@ protected openCreateDialog(): void {
       return;
     }
     if (this.activePage === 'orders') {
-      const cliente = this.draft['customer']?.trim();
-      const equipamento = this.draft['name']?.trim();
+      const idCliente = Number(this.draft['id_cliente']);
+      const idAparelho = Number(this.draft['id_aparelho']);
       const defeitoRelatado = this.draft['detail']?.trim();
 
-      if (!cliente || !equipamento || !defeitoRelatado) {
+      if (!Number.isInteger(idCliente) || idCliente <= 0 ||
+          !Number.isInteger(idAparelho) || idAparelho <= 0 ||
+          !defeitoRelatado) {
         this.showToast('Preencha todos os campos da ordem de serviço.');
         return;
       }
 
       this.ordensServicoService
-        .criar({ cliente, equipamento, defeitoRelatado })
+        .criar({ id_cliente: idCliente, id_aparelho: idAparelho, defeito_relatado: defeitoRelatado })
         .subscribe({
           next: (ordem) => {
             const item = this.converterOrdem(ordem);
@@ -397,7 +348,7 @@ protected openCreateDialog(): void {
     }
 
     if (this.activePage === 'services') {
-      const token = localStorage.getItem('sistecnica-token');
+      const token = localStorage.getItem('sistech-token');
       const headers = { Authorization: `Bearer ${token}` };
       const valorNumerico =
         Number(
@@ -413,7 +364,7 @@ protected openCreateDialog(): void {
         valor: valorNumerico,
       };
 
-      this.http.post('https://sistech-api.onrender.com/servicos', payload, { headers }).subscribe({
+      this.http.post(apiUrl('/servicos'), payload, { headers }).subscribe({
         next: () => {
           this.showCreateDialog = false;
           this.showToast('Serviço salvo no banco de dados!');
@@ -424,28 +375,14 @@ protected openCreateDialog(): void {
       return;
     }
 
-    const list = this.records[this.activePage];
-    const row: Item = {
-      id: `${this.activePage.slice(0, 3).toUpperCase()}-${String(Date.now()).slice(-4)}`,
-      name,
-      detail: this.draft['detail']?.trim() || this.draft['category']?.trim() || 'Registro adicionado nesta demonstração',
-      category: this.draft['category']?.trim() || '—',
-      status:
-        this.activePage === 'payments'
-          ? 'Pendente'
-          : this.activePage === 'appointments'
-            ? 'Confirmado'
-            : this.activePage === 'budgets'
-              ? 'Pendente'
-              : 'Ativo',
-      value: this.draft['value']?.trim() || 'A definir',
-      customer: this.draft['customer']?.trim() || name,
-      date: this.draft['date']?.trim() || '14/10/2026',
-    };
-    list.unshift(row);
-    this.selectedItem = row;
-    this.showCreateDialog = false;
-    this.showToast('Registro adicionado à lista desta demonstração.');
+    if (this.activePage === 'appointments' || this.activePage === 'budgets' ||
+        this.activePage === 'payments' || this.activePage === 'clients' ||
+        this.activePage === 'technicians') {
+      this.showToast('Esta operação deve ser realizada pela área correspondente no backend.');
+      return;
+    }
+
+    this.showToast('Esta página não possui uma operação de cadastro disponível.');
   }
 
 
@@ -478,25 +415,24 @@ protected openCreateDialog(): void {
       ENTREGUE: 'Entregue',
     };
 
-    const valorTotal =
-      (ordem.valorMaoDeObra ?? 0) + (ordem.valorPecas ?? 0);
+    const cliente = ordem.clientes?.nome ?? 'Cliente';
+    const equipamento = ordem.aparelhos?.descricao ?? 'Aparelho';
+    const valorTotal = Number(ordem.valor_total ?? 0);
+    const status = ordem.status_atual;
 
     return {
-      id: `OS #${ordem.id}`,
-      name: ordem.cliente,
-      detail: `${ordem.equipamento} · ${ordem.defeitoRelatado}`,
-      category: ordem.diagnostico ?? 'Sem diagnóstico',
-      status: statusMap[ordem.status] ?? ordem.status ?? 'Recebida',
-      value:
-        ordem.valorMaoDeObra !== undefined ||
-          ordem.valorPecas !== undefined
-          ? valorTotal.toLocaleString('pt-BR', {
-            style: 'currency',
-            currency: 'BRL',
-          })
-          : 'A definir',
-      customer: ordem.cliente,
-      date: new Date(ordem.criadaEm).toLocaleDateString('pt-BR'),
+      id: `OS #${ordem.id_os}`,
+      name: cliente,
+      detail: `${equipamento} · ${ordem.defeito_relatado ?? 'Sem descrição do defeito'}`,
+      category: ordem.funcionarios?.nome ?? 'Sem técnico',
+      status: statusMap[status] ?? status ?? 'Recebida',
+      value: valorTotal > 0
+        ? valorTotal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+        : 'A definir',
+      customer: cliente,
+      date: ordem.data_abertura
+        ? new Date(ordem.data_abertura).toLocaleDateString('pt-BR')
+        : 'Hoje',
     };
   }
 
@@ -526,13 +462,13 @@ protected openCreateDialog(): void {
     }
 
     if (this.activePage === 'services' && item.id.startsWith('SER-')) {
-      const token = localStorage.getItem('sistecnica-token');
+      const token = localStorage.getItem('sistech-token');
       const headers = { Authorization: `Bearer ${token}` };
       const id = item.id.replace('SER-', '');
 
       this.http
         .patch(
-          `https://sistech-api.onrender.com/servicos/${id}`,
+          apiUrl(`/servicos/${id}`),
           { nome: name, descricao: this.editDraft.detail.trim() },
           { headers },
         )
@@ -548,7 +484,7 @@ protected openCreateDialog(): void {
     }
 
     if ((this.activePage === 'clients' && item.id.startsWith('CLI-')) || (this.activePage === 'technicians' && item.id.startsWith('TEC-'))) {
-      const headers = { Authorization: `Bearer ${localStorage.getItem('sistecnica-token')}` };
+      const headers = { Authorization: `Bearer ${localStorage.getItem('sistech-token')}` };
       const id = item.id.replace(/^(CLI-|TEC-)/, '');
       const p = this.editDraft.detail.split('·').map((s) => s.trim());
       const body: any = { nome: name };
@@ -556,7 +492,7 @@ protected openCreateDialog(): void {
       else if (p[0]) body.telefone = p[0];
       if (this.activePage === 'clients' && p[1] && p[1] !== 'Sem telefone') body.telefone = p[1];
       if (this.activePage === 'technicians' && p[1]) body.cargo = p[1];
-      this.http.patch(`https://sistech-api.onrender.com/usuarios/${id}`, body, { headers }).subscribe({
+      this.http.patch(apiUrl(`/usuarios/${id}`), body, { headers }).subscribe({
         next: () => { this.editingItemId = ''; this.showToast('Usuário atualizado!'); this.loadCurrentUser(); },
         error: () => this.showToast('Erro ao atualizar usuário.'),
       });
@@ -565,20 +501,43 @@ protected openCreateDialog(): void {
     item.name = name;
     item.detail = this.editDraft.detail.trim();
     this.editingItemId = '';
-    this.showToast('Alterações salvas nesta demonstração.');
+    this.showToast('Alterações salvas.');
   }
 
   protected deleteRecord(item: Item): void {
-    const headers = { Authorization: `Bearer ${localStorage.getItem('sistecnica-token')}` };
-    if (this.activePage === 'services' && item.id.startsWith('SER-')) {
+    const headers = { Authorization: `Bearer ${localStorage.getItem('sistech-token')}` };
+    if (this.activePage === 'devices' && item.id.startsWith('APL-')) {
+      const id = Number(item.id.replace('APL-', '').replace(/\D/g, ''));
+      if (!window.confirm(`Remover o aparelho ${item.name}?`)) return;
+      this.http.delete(apiUrl(`/aparelhos/${id}`), { headers }).subscribe({
+        next: () => {
+          this.records.devices = this.records.devices.filter((row) => row.id !== item.id);
+          if (this.selectedItem?.id === item.id) this.selectedItem = null;
+          this.showToast('Aparelho removido.');
+          this.loadDevices();
+        },
+        error: () => this.showToast('Não foi possível remover o aparelho no backend.'),
+      });
+    } else if (this.activePage === 'orders' && item.id.startsWith('OS #')) {
+      const id = Number(item.id.replace('OS #', '').replace(/\D/g, ''));
+      if (!window.confirm(`Remover a ${item.id}?`)) return;
+      this.ordensServicoService.remover(id).subscribe({
+        next: () => {
+          this.records.orders = this.records.orders.filter((row) => row.id !== item.id);
+          if (this.selectedItem?.id === item.id) this.selectedItem = null;
+          this.showToast('Ordem de serviço removida.');
+        },
+        error: () => this.showToast('Não foi possível remover a ordem de serviço no backend.'),
+      });
+    } else if (this.activePage === 'services' && item.id.startsWith('SER-')) {
       const id = item.id.replace('SER-', '');
-      this.http.delete(`https://sistech-api.onrender.com/servicos/${id}`, { headers }).subscribe({
+      this.http.delete(apiUrl(`/servicos/${id}`), { headers }).subscribe({
         next: () => { this.showToast('Serviço removido!'); this.loadServices(); },
         error: () => this.showToast('Erro ao remover serviço.'),
       });
     } else if ((this.activePage === 'clients' && item.id.startsWith('CLI-')) || (this.activePage === 'technicians' && item.id.startsWith('TEC-'))) {
       const id = item.id.replace(/^(CLI-|TEC-)/, '');
-      this.http.delete(`https://sistech-api.onrender.com/usuarios/${id}`, { headers }).subscribe({
+      this.http.delete(apiUrl(`/usuarios/${id}`), { headers }).subscribe({
         next: () => { this.showToast('Usuário removido!'); this.loadCurrentUser(); },
         error: () => this.showToast('Erro ao remover usuário.'),
       });
@@ -601,7 +560,7 @@ protected openCreateDialog(): void {
   }
 
   protected approveBudget(item: Item): void {
-    this.updateStatus(item, 'Aprovado', `${item.id} aprovado nesta demonstração.`);
+    this.updateStatus(item, 'Aprovado', `${item.id} aprovado.`);
   }
 
   protected rejectBudget(item: Item): void {
@@ -624,7 +583,7 @@ protected openCreateDialog(): void {
     payment.value = amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     payment.category = this.paymentMethod;
     payment.date = new Date(`${this.paymentDate}T12:00:00`).toLocaleDateString('pt-BR');
-    this.updateStatus(payment, 'Pago', 'Recebimento confirmado nesta demonstração.');
+    this.updateStatus(payment, 'Pago', 'Recebimento confirmado.');
     this.paymentAmount = '';
   }
 
@@ -647,7 +606,7 @@ protected openCreateDialog(): void {
     }
 
     this.portalApproved = true;
-    this.showToast('Aprovação registrada nesta demonstração.');
+    this.showToast('Aprovação registrada.');
   }
 
   protected submitRepairRequest(): void {
@@ -658,14 +617,13 @@ protected openCreateDialog(): void {
       return;
     }
 
-    const request = this.repairRequests.submit({
-      customer: 'Ana Costa',
-      device,
-      problem,
-    });
+    if (!this.records.orders.length) {
+      this.showToast('Nenhuma ordem foi encontrada para vincular esta solicitação.');
+      return;
+    }
     this.repairDevice = '';
     this.repairProblem = '';
-    this.showToast(`${request.id} enviada para avaliação da equipe técnica.`);
+    this.showToast('Solicitação preparada. Selecione o aparelho em uma nova ordem de serviço.');
   }
 
   protected printPage(): void {
@@ -696,13 +654,16 @@ protected openCreateDialog(): void {
     const link = document.createElement('a');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     link.href = url;
-    link.download = `sistecnica-${this.activePage}.csv`;
+    link.download = `sistech-${this.activePage}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     this.showToast(`${this.filteredItems.length} registros exportados para CSV.`);
   }
 
   protected logout(): void {
+    localStorage.removeItem('sistech-token');
+    localStorage.removeItem('sistech-role');
+    localStorage.removeItem('sistech-email');
     void this.router.navigateByUrl('/login');
   }
 
@@ -753,7 +714,7 @@ protected openCreateDialog(): void {
       'portal-budget',
     ];
     this.activePage = pages.includes(path as Page) ? (path as Page) : 'dashboard';
-    if (this.activePage === 'orders') {
+    if (this.activePage === 'orders' || this.isPortalArea) {
       this.carregarOrdens();
     }
     if (this.activePage === 'devices') this.loadDevices();
@@ -792,7 +753,7 @@ protected openCreateDialog(): void {
 
   private loadCurrentUser(): void {
     this.loadServices();
-    const token = localStorage.getItem('sistecnica-token');
+    const token = localStorage.getItem('sistech-token');
     if (!token) return;
 
     const payload = JSON.parse(atob(token.split('.')[1]));
@@ -800,7 +761,7 @@ protected openCreateDialog(): void {
 
     this.currentUserName = this.formatEmailName(payload?.email);
     if (payload?.sub) {
-      this.http.get<any>(`https://sistech-api.onrender.com/usuarios/${payload.sub}`, { headers }).subscribe({
+      this.http.get<any>(apiUrl(`/usuarios/${payload.sub}`), { headers }).subscribe({
         next: (usuario) => {
           this.currentUserName =
             usuario?.clientes?.[0]?.nome ||
@@ -818,7 +779,7 @@ protected openCreateDialog(): void {
       });
     }
 
-    this.http.get<any[]>('https://sistech-api.onrender.com/usuarios', { headers }).subscribe({
+    this.http.get<any[]>(apiUrl('/usuarios'), { headers }).subscribe({
       next: (usuarios) => {
         const clientesReais: Item[] = [];
         const tecnicosReais: Item[] = [];
@@ -851,45 +812,45 @@ protected openCreateDialog(): void {
           }
         }
 
-        if (clientesReais.length) this.records.clients.unshift(...clientesReais);
-        if (tecnicosReais.length) this.records.technicians.unshift(...tecnicosReais);
+        this.records.clients.splice(0, this.records.clients.length, ...clientesReais);
+        this.records.technicians.splice(0, this.records.technicians.length, ...tecnicosReais);
       },
     });
 
 
   }
   private loadDeviceOptions(): void {
-    const token = localStorage.getItem('sistecnica-token');
+    const token = localStorage.getItem('sistech-token');
     if (!token) {
       this.showToast('FaÃ§a login novamente para cadastrar aparelhos.');
       return;
     }
     const headers = { Authorization: `Bearer ${token}` };
 
-    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos/clientes', { headers }).subscribe({
+    this.http.get<any[]>(apiUrl('/aparelhos/clientes'), { headers }).subscribe({
       next: (items) => { this.deviceClients = items ?? []; this.cdr.detectChanges(); },
       error: (erro) => { console.error('Erro ao carregar clientes para aparelhos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os clientes.'); },
     });
-    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos/marcas', { headers }).subscribe({
+    this.http.get<any[]>(apiUrl('/aparelhos/marcas'), { headers }).subscribe({
       next: (items) => { this.deviceBrands = items ?? []; this.cdr.detectChanges(); },
       error: (erro) => { console.error('Erro ao carregar marcas:', erro); this.showToast('NÃ£o foi possÃ­vel carregar as marcas.'); },
     });
-    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos/tipos', { headers }).subscribe({
+    this.http.get<any[]>(apiUrl('/aparelhos/tipos'), { headers }).subscribe({
       next: (items) => { this.deviceTypes = items ?? []; this.cdr.detectChanges(); },
       error: (erro) => { console.error('Erro ao carregar tipos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os tipos de aparelho.'); },
     });
-    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos/modelos', { headers }).subscribe({
+    this.http.get<any[]>(apiUrl('/aparelhos/modelos'), { headers }).subscribe({
       next: (items) => { this.deviceModels = items ?? []; this.cdr.detectChanges(); },
       error: (erro) => { console.error('Erro ao carregar modelos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os modelos.'); },
     });
   }
 
   private loadDevices(): void {
-    const token = localStorage.getItem('sistecnica-token');
+    const token = localStorage.getItem('sistech-token');
     if (!token) return;
     const headers = { Authorization: `Bearer ${token}` };
 
-    this.http.get<any[]>('https://sistech-api.onrender.com/aparelhos', { headers }).subscribe({
+    this.http.get<any[]>(apiUrl('/aparelhos'), { headers }).subscribe({
       next: (aparelhos) => {
         const reais: Item[] = (aparelhos ?? []).map((a) => {
           const marca = a.marcas?.nome ?? a.marca?.nome ?? '';
@@ -912,12 +873,24 @@ protected openCreateDialog(): void {
       error: (erro) => console.error('Erro ao carregar aparelhos:', erro),
     });
   }
+  private loadOrderDevices(): void {
+    const token = localStorage.getItem('sistech-token');
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+    this.http.get<any[]>(apiUrl('/aparelhos'), { headers }).subscribe({
+      next: (aparelhos) => {
+        this.orderDevices = aparelhos ?? [];
+        this.cdr.detectChanges();
+      },
+      error: () => this.showToast('Não foi possível carregar os aparelhos cadastrados.'),
+    });
+  }
   private loadServices(): void {
-    const token = localStorage.getItem('sistecnica-token');
+    const token = localStorage.getItem('sistech-token');
     if (!token) return;
     const headers = { Authorization: `Bearer ${token}` };
 
-    this.http.get<any[]>('https://sistech-api.onrender.com/servicos', { headers }).subscribe({
+    this.http.get<any[]>(apiUrl('/servicos'), { headers }).subscribe({
       next: (servicos) => {
         const reais: Item[] = (servicos ?? []).map((s) => ({
           id: `SER-${s.id}`,
@@ -931,7 +904,7 @@ protected openCreateDialog(): void {
           customer: '—',
           date: s.prazo || '2 dias úteis',
         }));
-        if (reais.length) this.records.services = reais;
+        this.records.services.splice(0, this.records.services.length, ...reais);
       },
     });
   }

@@ -1,4 +1,4 @@
-# Front-end Sistecnica
+# Front-end Sistech
 
 Interface demonstrativa desenvolvida com Angular e Tailwind CSS.
 

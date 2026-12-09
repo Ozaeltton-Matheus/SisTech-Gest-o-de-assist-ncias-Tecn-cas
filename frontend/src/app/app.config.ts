@@ -6,6 +6,8 @@ import { LoginPage } from './login';
 import { RegistrationPage } from './register';
 import { TechnicianPage } from './technician';
 import { WorkspacePage } from './workspace';
+import { roleGuard } from './role.guard';
+import { AccessDeniedPage } from './access-denied';
 
 const workspaceRoutes: Routes = [
   'dashboard',
@@ -21,7 +23,16 @@ const workspaceRoutes: Routes = [
   'portal',
   'portal-request',
   'portal-budget',
-].map((path) => ({ path, component: WorkspacePage }));
+].map((path) => {
+  const clientPaths = ['portal', 'portal-request', 'portal-budget'];
+  const roles = clientPaths.includes(path) ? ['CLIENTE'] : ['ADMIN', 'FUNCIONARIO'];
+  return {
+    path,
+    component: WorkspacePage,
+    canActivate: [roleGuard],
+    data: { roles },
+  };
+});
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -32,7 +43,8 @@ export const appConfig: ApplicationConfig = {
         { path: '', pathMatch: 'full', redirectTo: 'login' },
         { path: 'login', component: LoginPage },
         { path: 'register', component: RegistrationPage },
-        { path: 'technician', component: TechnicianPage },
+        { path: 'technician', component: TechnicianPage, canActivate: [roleGuard], data: { roles: ['FUNCIONARIO'] } },
+        { path: 'acesso-negado', component: AccessDeniedPage },
         ...workspaceRoutes,
         { path: '**', redirectTo: 'login' },
       ],

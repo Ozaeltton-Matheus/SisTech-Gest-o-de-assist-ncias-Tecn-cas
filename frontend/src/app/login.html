@@ -1,10 +1,10 @@
 <main class="flex min-h-screen items-center justify-center bg-[#f2f5f9] p-0 sm:p-6 lg:p-10">
   <section
-    aria-label="Acesso à Sistecnica"
+    aria-label="Acesso à Sistech"
     class="grid min-h-screen w-full max-w-6xl overflow-hidden bg-white sm:min-h-0 sm:rounded-[2rem] sm:shadow-[0_28px_90px_-38px_rgba(18,48,74,0.28)] lg:grid-cols-[0.95fr_1.05fr]"
   >
     <aside
-      aria-label="Sobre a Sistecnica"
+      aria-label="Sobre a Sistech"
       class="brand-panel relative isolate flex min-h-[19rem] flex-col justify-between overflow-hidden bg-[#12304a] px-7 py-8 text-white sm:min-h-[22rem] sm:px-10 sm:py-10 lg:min-h-[690px] lg:px-12 lg:py-12"
     >
       <div aria-hidden="true" class="brand-orbit brand-orbit-one"></div>
@@ -12,7 +12,7 @@
       <div aria-hidden="true" class="brand-grid"></div>
       <a class="relative z-10 inline-flex w-fit items-center gap-3" href="/login">
         <span class="flex size-11 items-center justify-center rounded-2xl bg-[#3478ed] text-xl font-bold">S</span>
-        <span><span class="block text-sm font-bold tracking-[0.16em]">SISTECNICA</span><span class="mt-0.5 block text-[11px] text-blue-100/75">Gestão de assistências técnicas</span></span>
+        <span><span class="block text-sm font-bold tracking-[0.16em]">SISTECH</span><span class="mt-0.5 block text-[11px] text-blue-100/75">Gestão de assistências técnicas</span></span>
       </a>
       <div class="relative z-10 my-9 max-w-md lg:my-0 lg:-translate-y-2">
         <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 py-1.5 text-[11px] font-medium tracking-wide text-blue-100"><span class="size-1.5 rounded-full bg-emerald-300"></span> SUA ASSISTÊNCIA, MAIS SIMPLES</span>
@@ -52,19 +52,13 @@
             </div>
             <label class="mt-5 inline-flex cursor-pointer items-center gap-2.5 text-sm text-slate-600"><input class="size-4 accent-[#3478ed]" formControlName="rememberMe" type="checkbox" />Lembrar meu e-mail neste navegador</label>
             @if (feedback) { <p class="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{{ feedback }}</p> }
-            <button class="primary-button mt-7 flex w-full items-center justify-center gap-2" type="submit">Entrar na plataforma <span aria-hidden="true">→</span></button>
+            <button class="primary-button mt-7 flex w-full items-center justify-center gap-2" type="submit" [disabled]="isSubmitting">{{ isSubmitting ? 'Entrando...' : 'Entrar na plataforma' }} <span aria-hidden="true">→</span></button>
           </form>
-          <div class="my-7 flex items-center gap-4"><span class="h-px flex-1 bg-slate-200"></span><span class="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">Acesso demonstrativo</span><span class="h-px flex-1 bg-slate-200"></span></div>
-          <p class="rounded-xl bg-[#f5f8fc] px-4 py-3.5 text-xs leading-5 text-slate-500">Use qualquer e-mail válido e uma senha com 6 caracteres ou mais para explorar a interface. Nenhum dado é enviado ao servidor.</p>
+          <div class="my-7 flex items-center gap-4"><span class="h-px flex-1 bg-slate-200"></span><span class="text-[11px] font-medium uppercase tracking-[0.12em] text-slate-400">Acesso seguro</span><span class="h-px flex-1 bg-slate-200"></span></div>
+          <p class="rounded-xl bg-[#f5f8fc] px-4 py-3.5 text-xs leading-5 text-slate-500">Use o e-mail e a senha cadastrados na plataforma.</p>
           <div class="mt-6 grid gap-3 text-center text-sm sm:grid-cols-2">
             <a class="font-semibold text-[#2869dc] hover:underline" [routerLink]="['/register']" [queryParams]="{ profile: 'client' }">Criar conta de cliente</a>
             <a class="font-semibold text-[#2869dc] hover:underline" [routerLink]="['/register']" [queryParams]="{ profile: 'technician' }">Criar conta de técnico</a>
-          </div>
-          <div class="mt-4 text-center text-xs text-slate-500">
-            Explorar demonstrações:
-            <a class="font-semibold text-[#2869dc] hover:underline" routerLink="/portal">cliente</a>
-            <span class="px-1">·</span>
-            <a class="font-semibold text-[#2869dc] hover:underline" routerLink="/technician">técnico</a>
           </div>
         </div>
       } @else {
@@ -80,10 +74,10 @@
             @if (feedback) { <p class="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{{ feedback }}</p> }
             <button class="primary-button mt-6 w-full" type="submit">Continuar</button>
           </form>
-          <p class="mt-5 text-xs leading-5 text-slate-500">A recuperação é somente demonstrativa e não envia e-mails.</p>
+          <p class="mt-5 text-xs leading-5 text-slate-500">A recuperação é não envia e-mails neste momento.</p>
         </div>
       }
-      <p class="mx-auto mt-10 w-full max-w-md text-center text-[11px] text-slate-400">Sistecnica · Gestão de assistências técnicas</p>
+      <p class="mx-auto mt-10 w-full max-w-md text-center text-[11px] text-slate-400">Sistech · Gestão de assistências técnicas</p>
     </div>
   </section>
 </main>

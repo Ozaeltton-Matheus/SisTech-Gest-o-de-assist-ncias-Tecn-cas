@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { apiUrl } from './api-url';
 
 @Component({
   selector: 'app-login',
@@ -16,6 +17,7 @@ export class LoginPage {
 
   protected mode: 'login' | 'reset' = 'login';
   protected isPasswordVisible = false;
+  protected isSubmitting = false;
   protected feedback = '';
 
   protected readonly loginForm = this.formBuilder.nonNullable.group({
@@ -29,7 +31,7 @@ export class LoginPage {
   });
 
   constructor() {
-    const rememberedEmail = localStorage.getItem('sistecnica-remembered-email');
+    const rememberedEmail = localStorage.getItem('sistech-remembered-email');
     if (rememberedEmail) {
       this.loginForm.patchValue({ email: rememberedEmail, rememberMe: true });
     }
@@ -41,28 +43,63 @@ export class LoginPage {
       this.feedback = 'Confira seu e-mail e sua senha para continuar.';
       return;
     }
+    if (this.isSubmitting) return;
+    this.isSubmitting = true;
 
     if (this.loginForm.controls.rememberMe.value) {
-      localStorage.setItem('sistecnica-remembered-email', this.loginForm.controls.email.value);
+      localStorage.setItem('sistech-remembered-email', this.loginForm.controls.email.value);
     } else {
-      localStorage.removeItem('sistecnica-remembered-email');
+      localStorage.removeItem('sistech-remembered-email');
     }
 
     this.feedback = '';
 
     this.http
-      .post<{ access_token: string }>('https://sistech-api.onrender.com/auth/login', {
+      .post<{ access_token: string }>(apiUrl('/auth/login'), {
         email: this.loginForm.controls.email.value,
         senha: this.loginForm.controls.password.value,
       })
       .subscribe({
         next: (res) => {
-          localStorage.setItem('sistecnica-token', res.access_token);
+          localStorage.setItem('sistech-token', res.access_token);
           const payload = JSON.parse(atob(res.access_token.split('.')[1]));
-          const destino = payload?.tipo_usuario === 'Cliente' ? '/portal' : '/dashboard';
-          void this.router.navigateByUrl(destino);
+          const headers = { Authorization: `Bearer ${res.access_token}` };
+          localStorage.setItem('sistech-email', payload.email);
+          localStorage.removeItem('sistech-role');
+          const userRequest = payload.sub
+            ? this.http.get<any>(apiUrl(`/usuarios/${payload.sub}`), { headers })
+            : this.http.get<any[]>(apiUrl('/usuarios'), { headers });
+          userRequest.subscribe({
+            next: (resultado) => {
+              const usuario = Array.isArray(resultado)
+                ? resultado.find((item) =>
+                    String(item.email ?? '').toLocaleLowerCase() ===
+                    String(payload.email ?? '').toLocaleLowerCase(),
+                  )
+                : resultado;
+              const tipoUsuario = usuario?.tipo_usuario;
+              if (!tipoUsuario) {
+                this.isSubmitting = false;
+                this.feedback = 'Não foi possível identificar o perfil do usuário.';
+                return;
+              }
+              localStorage.setItem('sistech-role', tipoUsuario);
+              if (tipoUsuario === 'Cliente') {
+                void this.router.navigateByUrl('/portal');
+              } else if (tipoUsuario === 'Funcionario') {
+                void this.router.navigateByUrl('/technician');
+              } else {
+                void this.router.navigateByUrl('/dashboard');
+              }
+            },
+            error: () => {
+              this.isSubmitting = false;
+              this.feedback = 'Não foi possível identificar o perfil do usuário.';
+            },
+          });
         },
         error: () => {
+          this.isSubmitting = false;
           this.feedback = 'E-mail ou senha inválidos.';
         },
       });
@@ -81,7 +118,7 @@ export class LoginPage {
       return;
     }
 
-    this.feedback = 'Solicitação demonstrativa validada. Nenhum e-mail foi enviado.';
+    this.feedback = 'Solicite a redefinição de senha ao administrador do sistema.';
   }
 
   protected togglePasswordVisibility(): void {

@@ -10,7 +10,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
     }
 
     async validate(email: string, senha: string) {
-        const usuario = await this.authService.validarUsuario(email, senha);
+        const usuario = await this.authService.validateUser(email, senha);
 
         if (!usuario) {
             throw new UnauthorizedException('Credenciais inválidas');

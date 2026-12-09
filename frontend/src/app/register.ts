@@ -6,8 +6,9 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
+import { apiUrl } from './api-url';
 
 type Profile = 'client' | 'technician';
 
@@ -26,6 +27,7 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
 export class RegistrationPage {
   private readonly formBuilder = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
 
   protected profile: Profile | null = null;
@@ -108,7 +110,7 @@ export class RegistrationPage {
       this.registrationForm.getRawValue();
 
     this.http
-      .post('https://sistech-api.onrender.com/usuarios', {
+      .post(apiUrl('/usuarios'), {
         nome: name,
         email,
         senha: password,
@@ -122,6 +124,7 @@ export class RegistrationPage {
         next: () => {
           this.isSubmitting = false;
           this.submitted = true;
+          void this.router.navigate(['/login']);
         },
         error: (err) => {
           this.isSubmitting = false;

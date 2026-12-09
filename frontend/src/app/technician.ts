@@ -1,7 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { RepairRequestService } from './repair-request';
+import { HttpClient } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
+import { apiUrl } from './api-url';
 
 type TechnicianView = 'home' | 'orders' | 'schedule' | 'profile';
 
@@ -19,10 +20,11 @@ interface TechnicianOrder {
   templateUrl: './technician.html',
 })
 export class TechnicianPage {
-  private readonly repairRequests = inject(RepairRequestService);
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   protected activeView: TechnicianView = 'home';
   protected toast = '';
-  protected readonly technicianName = 'Marina Souza';
+  protected readonly technicianName = 'Técnico';
   protected readonly menu: { id: TechnicianView; label: string; icon: string }[] = [
     { id: 'home', label: 'Início', icon: '▦' },
     { id: 'orders', label: 'Minhas ordens', icon: '▤' },
@@ -30,44 +32,16 @@ export class TechnicianPage {
     { id: 'profile', label: 'Perfil e especialidades', icon: '♙' },
   ];
 
-  private readonly demoOrders: TechnicianOrder[] = [
-    {
-      id: 'OS #1048',
-      device: 'iPhone 13',
-      customer: 'Ana Costa',
-      status: 'Aguardando aprovação',
-      detail:
-        'Diagnóstico concluído às 11:40: tela danificada pelo impacto, com falhas no toque. Troca do conjunto de tela e vedação proposta.',
-    },
-    {
-      id: 'OS #1046',
-      device: 'Galaxy A54',
-      customer: 'Carla Mendes',
-      status: 'Concluída',
-      detail: 'Troca de tela finalizada. Equipamento testado e pronto para retirada.',
-    },
-  ];
-
-  protected get orders(): TechnicianOrder[] {
-    return [
-      ...this.repairRequests.requests.map((request) => ({
-        id: request.id,
-        device: request.device,
-        customer: request.customer,
-        status: request.status,
-        detail: request.problem,
-      })),
-      ...this.demoOrders,
-    ];
-  }
-
-  protected appointments = [
-    { time: '14:00', customer: 'Carla Mendes', order: 'OS #1046', status: 'Retirada' },
-    { time: '16:30', customer: 'Ana Costa', order: 'OS #1048', status: 'Contato' },
-  ];
+  protected orders: TechnicianOrder[] = [];
+  protected appointments: { time: string; customer: string; order: string; status: string }[] = [];
 
   protected profileName = this.technicianName;
   protected specialty = 'Smartphones e tablets';
+
+  constructor() {
+    this.loadOrders();
+    this.loadProfile();
+  }
 
   protected get pageTitle(): string {
     return this.menu.find((item) => item.id === this.activeView)?.label ?? 'Início';
@@ -79,8 +53,24 @@ export class TechnicianPage {
   }
 
   protected updateOrderStatus(order: TechnicianOrder, status: string): void {
-    order.status = status;
-    this.showToast(`${order.id} atualizado para "${status}".`);
+    const id = Number(order.id.replace(/\D/g, ''));
+    const token = localStorage.getItem('sistech-token');
+    const statusMap: Record<string, string> = {
+      Concluída: 'PRONTO',
+      Entregue: 'ENTREGUE',
+      'Em reparo': 'EM_REPARO',
+    };
+    this.http.patch(
+      apiUrl(`/ordens-servico/${id}/status`),
+      { status: statusMap[status] ?? status },
+      { headers: { Authorization: `Bearer ${token}` } },
+    ).subscribe({
+      next: () => {
+        order.status = status;
+        this.showToast(`${order.id} atualizado para "${status}".`);
+      },
+      error: () => this.showToast('Não foi possível atualizar a ordem no backend.'),
+    });
   }
 
   protected completeAppointment(appointment: (typeof this.appointments)[number]): void {
@@ -93,10 +83,74 @@ export class TechnicianPage {
       this.showToast('Informe seu nome e uma especialidade para salvar.');
       return;
     }
-    this.showToast('Perfil atualizado nesta demonstração.');
+    const token = localStorage.getItem('sistech-token');
+    const payload = JSON.parse(atob(token!.split('.')[1]));
+    this.http.patch(
+      apiUrl(`/usuarios/${payload.sub}`),
+      { nome: this.profileName, cargo: this.specialty },
+      { headers: { Authorization: `Bearer ${token}` } },
+    ).subscribe({
+      next: () => this.showToast('Perfil atualizado.'),
+      error: () => this.showToast('Não foi possível atualizar o perfil.'),
+    });
+  }
+
+  private loadOrders(): void {
+    const token = localStorage.getItem('sistech-token');
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+    this.http.get<any[]>(apiUrl('/ordens-servico'), { headers }).subscribe({
+      next: (ordens) => {
+        const statusMap: Record<string, string> = {
+          RECEBIDO: 'Recebida',
+          EM_ANALISE: 'Em diagnóstico',
+          EM_REPARO: 'Em reparo',
+          AGUARDANDO_PECA: 'Aguardando peça',
+          PRONTO: 'Concluída',
+          ENTREGUE: 'Entregue',
+        };
+        this.orders = (ordens ?? []).map((ordem) => ({
+          id: `OS #${ordem.id_os}`,
+          device: ordem.aparelhos?.descricao ?? 'Aparelho',
+          customer: ordem.clientes?.nome ?? 'Cliente',
+          status: statusMap[ordem.status_atual] ?? ordem.status_atual,
+          detail: ordem.diagnosticos?.[0]?.descricao ??
+            ordem.defeito_relatado ??
+            'Sem diagnóstico registrado.',
+        }));
+      },
+      error: () => this.showToast('Não foi possível carregar as ordens de serviço.'),
+    });
+  }
+
+  private loadProfile(): void {
+    const token = localStorage.getItem('sistech-token');
+    if (!token) return;
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const headers = { Authorization: `Bearer ${token}` };
+    this.http.get<any>(apiUrl(`/usuarios/${payload.sub}`), { headers }).subscribe({
+      next: (usuario) => {
+        this.profileName =
+          usuario?.funcionarios?.[0]?.nome ||
+          usuario?.funcionario?.nome ||
+          usuario?.nome ||
+          this.profileName;
+        this.specialty =
+          usuario?.funcionarios?.[0]?.cargo ||
+          usuario?.funcionario?.cargo ||
+          this.specialty;
+      },
+    });
   }
 
   protected showToast(message: string): void {
     this.toast = message;
+  }
+
+  protected logout(): void {
+    localStorage.removeItem('sistech-token');
+    localStorage.removeItem('sistech-role');
+    localStorage.removeItem('sistech-email');
+    void this.router.navigateByUrl('/login');
   }
 }

@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "sistecnica-frontend": {
+    "sistech-frontend": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -60,10 +60,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "sistecnica-frontend:build:production"
+              "buildTarget": "sistech-frontend:build:production"
             },
             "development": {
-              "buildTarget": "sistecnica-frontend:build:development"
+              "buildTarget": "sistech-frontend:build:development"
             }
           },
           "defaultConfiguration": "development"

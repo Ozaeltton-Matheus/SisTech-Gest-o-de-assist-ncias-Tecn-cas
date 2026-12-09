@@ -3,7 +3,7 @@
     <header class="flex flex-wrap items-center justify-between gap-5">
       <a class="inline-flex items-center gap-3 text-[#172b3d] no-underline" routerLink="/login">
         <span class="grid size-11 place-items-center rounded-xl bg-[#3478ed] text-xl font-bold text-white">S</span>
-        <span><strong class="block text-sm tracking-[0.12em]">SISTECNICA</strong><small class="mt-1 block text-xs text-slate-500">Gestão de assistências técnicas</small></span>
+        <span><strong class="block text-sm tracking-[0.12em]">SISTECH</strong><small class="mt-1 block text-xs text-slate-500">Gestão de assistências técnicas</small></span>
       </a>
       <div class="flex items-center gap-5 text-sm">
         <span class="text-slate-500">Já tem uma conta?</span>
@@ -49,9 +49,9 @@
       } @else if (submitted) {
         <section class="mx-auto max-w-xl rounded-2xl border border-emerald-200 bg-emerald-50 p-7 text-center sm:p-10" role="status">
           <span aria-hidden="true" class="mx-auto grid size-12 place-items-center rounded-full bg-emerald-100 text-xl text-emerald-700">✓</span>
-          <h1 class="mt-4 text-2xl font-semibold text-[#172b3d]">Cadastro demonstrativo concluído</h1>
-          <p class="mt-3 text-sm leading-6 text-slate-600">Nenhum dado foi enviado ou armazenado. Você pode voltar ao acesso para explorar a interface.</p>
-          <a class="primary-button mt-6 inline-flex items-center justify-center no-underline" [routerLink]="profile === 'client' ? '/portal' : '/technician'">Acessar área demonstrativa</a>
+          <h1 class="mt-4 text-2xl font-semibold text-[#172b3d]">Cadastro concluído</h1>
+          <p class="mt-3 text-sm leading-6 text-slate-600">Sua conta foi cadastrada no sistema.</p>
+          <a class="primary-button mt-6 inline-flex items-center justify-center no-underline" [routerLink]="profile === 'client' ? '/portal' : '/technician'">Acessar minha área</a>
           <br />
           <a class="primary-button mt-6 inline-flex items-center justify-center no-underline" routerLink="/login">Voltar para entrar</a>
         </section>
@@ -115,6 +115,6 @@
         </section>
       }
     </div>
-    <footer class="mt-12 text-center text-xs text-slate-400">Sistecnica · Gestão de assistências técnicas</footer>
+    <footer class="mt-12 text-center text-xs text-slate-400">Sistech · Gestão de assistências técnicas</footer>
   </section>
 </main>
