@@ -1,28 +1,24 @@
-import { IsInt, IsNotEmpty, IsString } from "class-validator";
+
+import { IsInt, IsNotEmpty, IsString } from 'class-validator';
 
 export class CriarAparelhoDTO {
+  @IsInt()
+  @IsNotEmpty()
+  id_cliente!: number;
 
-    @IsString()
-    @IsNotEmpty()
-    nome!: string;
+  @IsInt()
+  @IsNotEmpty()
+  id_tipo!: number;
 
-    @IsNotEmpty()
-    @IsInt()
-    id_cliente!: number;
+  @IsInt()
+  @IsNotEmpty()
+  id_marca!: number;
 
-    @IsInt()
-    @IsNotEmpty()
-    id_tipo!: number;
+  @IsInt()
+  @IsNotEmpty()
+  id_modelo!: number;
 
-    @IsInt()
-    @IsNotEmpty()
-    id_marca!: number;
-
-    @IsInt()
-    @IsNotEmpty()
-    id_modelo!: number;
-
-    @IsString()
-    @IsNotEmpty()
-    descricao!: string
+  @IsString()
+  @IsNotEmpty()
+  descricao!: string;
 }

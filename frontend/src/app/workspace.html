@@ -215,8 +215,40 @@
   @if (showCreateDialog) {
     <div class="dialog-backdrop" (click)="closeCreateDialog()">
       <section aria-labelledby="dialog-title" aria-modal="true" class="dialog-card" role="dialog" (click)="$event.stopPropagation()">
-        <div class="panel-heading"><div><h2 id="dialog-title">{{ createLabel }}</h2><p class="panel-subtitle">Preencha os dados para adicionar à demonstração.</p></div><button class="dialog-close" aria-label="Fechar" type="button" (click)="closeCreateDialog()">×</button></div>
-        <form (ngSubmit)="saveRecord()"><div class="dialog-fields">@for (field of createFields; track field.key) { <label>{{ field.label }}<input [value]="draft[field.key] ?? ''" (input)="updateDraft(field.key, $event)" [name]="field.key" [placeholder]="field.placeholder" required /></label> }</div><div class="dialog-actions"><button class="button button-secondary" type="button" (click)="closeCreateDialog()">Cancelar</button><button class="button button-primary" type="submit">Salvar registro</button></div></form>
+                <div class="panel-heading"><div><h2 id="dialog-title">{{ createLabel }}</h2><p class="panel-subtitle">{{ activePage === 'devices' ? 'Preencha os dados para cadastrar o aparelho no sistema.' : 'Preencha os dados para adicionar à demonstração.' }}</p></div><button class="dialog-close" aria-label="Fechar" type="button" (click)="closeCreateDialog()">×</button></div>
+        <form (ngSubmit)="saveRecord()"><div class="dialog-fields">
+          @if (activePage === 'devices') {
+            <label>Cliente
+              <select class="field-input" name="id_cliente" [value]="draft['id_cliente'] ?? ''" (change)="updateDraft('id_cliente', $event)" required>
+                <option value="">Selecione um cliente</option>
+                @for (cliente of deviceClients; track cliente.id ?? cliente.id_cliente) { <option [value]="cliente.id ?? cliente.id_cliente">{{ cliente.nome }}</option> }
+              </select>
+            </label>
+            <label>Tipo de aparelho
+              <select class="field-input" name="id_tipo" [value]="draft['id_tipo'] ?? ''" (change)="updateDraft('id_tipo', $event)" required>
+                <option value="">Selecione um tipo</option>
+                @for (tipo of deviceTypes; track tipo.id_tipo ?? tipo.id) { <option [value]="tipo.id_tipo ?? tipo.id">{{ tipo.nome }}</option> }
+              </select>
+            </label>
+            <label>Marca
+              <select class="field-input" name="id_marca" [value]="draft['id_marca'] ?? ''" (change)="updateDraft('id_marca', $event)" required>
+                <option value="">Selecione uma marca</option>
+                @for (marca of deviceBrands; track marca.id_marca ?? marca.id) { <option [value]="marca.id_marca ?? marca.id">{{ marca.nome }}</option> }
+              </select>
+            </label>
+            <label>Modelo
+              <select class="field-input" name="id_modelo" [value]="draft['id_modelo'] ?? ''" (change)="updateDraft('id_modelo', $event)" required>
+                <option value="">Selecione um modelo</option>
+                @for (modelo of deviceModels; track modelo.id_modelo ?? modelo.id) { <option [value]="modelo.id_modelo ?? modelo.id">{{ modelo.nome }}{{ modelo.marcas?.nome ? ' · ' + modelo.marcas.nome : '' }}</option> }
+              </select>
+            </label>
+            <label>Descrição
+              <textarea class="field-input" name="descricao" rows="3" [value]="draft['descricao'] ?? ''" (input)="updateDraft('descricao', $event)" placeholder="Descreva o aparelho ou suas características" required></textarea>
+            </label>
+          } @else {
+            @for (field of createFields; track field.key) { <label>{{ field.label }}<input [value]="draft[field.key] ?? ''" (input)="updateDraft(field.key, $event)" [name]="field.key" [placeholder]="field.placeholder" required /></label> }
+          }
+        </div><div class="dialog-actions"><button class="button button-secondary" type="button" (click)="closeCreateDialog()">Cancelar</button><button class="button button-primary" type="submit">Salvar registro</button></div></form>
       </section>
     </div>
   }
