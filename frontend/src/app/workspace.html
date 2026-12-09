@@ -1,85 +1,85 @@
-<div class="workspace-shell" [class.portal-shell]="activePage === 'portal'">
-  @if (activePage !== 'portal') {
+<div class="workspace-shell" [class.portal-shell]="isPortalArea">
+  @if (!isPortalArea) {
     <aside class="sidebar" [class.sidebar-open]="isMobileMenuOpen">
       <a class="brand-lockup" href="/dashboard" (click)="$event.preventDefault(); navigate('dashboard')">
         <span class="brand-mark">S</span>
-        <span><strong>SISTECNICA</strong><small>Gestão de assistências técnicas</small></span>
+        <span><strong>SISTECH</strong><small>Gestão de assistências técnicas</small></span>
       </a>
       <p class="nav-caption">ESPAÇO DE TRABALHO</p>
       <nav aria-label="Navegação principal" class="sidebar-nav">
         @for (item of navigation; track item.page) {
           <button [class.nav-active]="activePage === item.page || (activePage === 'order-detail' && item.page === 'orders')" type="button" (click)="navigate(item.page)">
             <span aria-hidden="true" class="nav-icon">{{ item.icon }}</span>{{ item.label }}
-            @if (item.page === 'orders') { <span class="nav-count">8</span> }
+            @if (item.page === 'orders' && records.orders.length > 0) { <span class="nav-count">{{ records.orders.length }}</span> }
           </button>
         }
       </nav>
       <div class="sidebar-bottom">
         <button type="button" (click)="navigate('portal')"><span class="nav-icon">↗</span>Portal do cliente</button>
-        <button type="button" (click)="showToast('Central de ajuda demonstrativa.')"><span class="nav-icon">?</span>Central de ajuda</button>
-        <div class="branch-card"><span class="branch-dot"></span><span><strong>Conecta Assistência</strong><small>Unidade Centro · São Paulo</small></span></div>
+        <button type="button" (click)="showToast('Central de ajuda.')"><span class="nav-icon">?</span>Central de ajuda</button>
+        <div class="branch-card"><span class="branch-dot"></span><span><strong>SisTech</strong><small>Gestão de assistência técnica</small></span></div>
       </div>
     </aside>
   } @else {
     <aside class="sidebar portal-sidebar">
-      <a class="brand-lockup" href="/portal">
+      <a class="brand-lockup" routerLink="/portal">
         <span class="brand-mark">S</span>
-        <span><strong>SISTECNICA</strong><small>Portal do cliente</small></span>
+        <span><strong>SISTECH</strong><small>Portal do cliente</small></span>
       </a>
       <p class="nav-caption">MEU ESPAÇO</p>
       <nav aria-label="Navegação do cliente" class="sidebar-nav">
-        <a class="portal-nav-item nav-active" href="#portal-order"><span class="nav-icon">▤</span>Meus reparos</a>
-        <a class="portal-nav-item" href="#repair-request"><span class="nav-icon">＋</span>Solicitar conserto</a>
-        <a class="portal-nav-item" href="#portal-budget"><span class="nav-icon">▱</span>Orçamento</a>
+        <a class="portal-nav-item" [class.nav-active]="activePage === 'portal'" routerLink="/portal"><span class="nav-icon">▤</span>Meus reparos</a>
+        <a class="portal-nav-item" [class.nav-active]="activePage === 'portal-request'" routerLink="/portal-request"><span class="nav-icon">＋</span>Solicitar conserto</a>
+        <a class="portal-nav-item" [class.nav-active]="activePage === 'portal-budget'" routerLink="/portal-budget"><span class="nav-icon">▱</span>Orçamento</a>
       </nav>
       <div class="sidebar-bottom">
-        <button type="button" (click)="showToast('Canais de atendimento: (11) 4000-2026')"><span class="nav-icon">?</span>Fale conosco</button>
-        <div class="branch-card"><span class="branch-dot"></span><span><strong>Conecta Assistência</strong><small>Unidade Centro · São Paulo</small></span></div>
+        <button type="button" (click)="showToast('Canal de atendimento não informado.')"><span class="nav-icon">?</span>Fale conosco</button>
+        <div class="branch-card"><span class="branch-dot"></span><span><strong>SisTech</strong><small>Gestão de assistência técnica</small></span></div>
         <button type="button" (click)="logout()"><span class="nav-icon">↗</span>Sair</button>
       </div>
     </aside>
   }
 
-  <div class="main-column" [class.portal-column]="activePage === 'portal'">
-    @if (activePage !== 'portal') {
+  <div class="main-column" [class.portal-column]="isPortalArea">
+    @if (!isPortalArea) {
       <header class="topbar">
         <button class="mobile-menu-button" type="button" aria-label="Abrir menu" (click)="isMobileMenuOpen = !isMobileMenuOpen">☰</button>
         <p class="breadcrumb">Gestão <span>/</span> {{ pageTitle }}</p>
         <div class="topbar-right">
-          <span class="today-label">Qua, 14 de outubro de 2026</span>
+          <span class="today-label">Data atual</span>
           <div class="popover-anchor">
             <button class="topbar-icon" aria-label="Notificações" type="button" (click)="toggleNotifications()">♧<i></i></button>
             @if (notificationOpen) {
-              <div class="header-popover"><strong>Notificações</strong><p>OS #1048 aguarda aprovação do cliente.</p><p>Carla Mendes tem uma retirada hoje às 14:00.</p></div>
+              <div class="header-popover"><strong>Notificações</strong>@if (records.orders.length > 0) { @for (ordem of records.orders.slice(0, 2); track ordem.id) { <p>{{ ordem.id }} · {{ ordem.status }}</p> } } @else { <p>Nenhuma notificação no momento.</p> }</div>
             }
           </div>
           <div class="popover-anchor">
-            <button class="profile-button" type="button" (click)="toggleProfile()"><span class="profile-avatar">{{ userInitials }}</span><span><strong>{{ currentUserName }}</strong><small>Administradora</small></span><span>⌄</span></button>
+            <button class="profile-button" type="button" (click)="toggleProfile()"><span class="profile-avatar">{{ userInitials }}</span><span><strong>{{ currentUserName }}</strong><small>{{ currentUserRoleLabel }}</small></span><span>⌄</span></button>
             @if (profileOpen) {
-              <div class="header-popover profile-popover"><strong>{{ currentUserName }}</strong><p>Administradora · Conecta Assistência</p><button type="button" (click)="logout()">Sair da demonstração</button></div>
+              <div class="header-popover profile-popover"><strong>{{ currentUserName }}</strong><p>Usuário do sistema</p><button type="button" (click)="logout()">Sair</button></div>
             }
           </div>
         </div>
       </header>
     } @else {
       <header class="topbar portal-topbar">
-        <p class="breadcrumb">Área do cliente <span>/</span> Meus reparos</p>
+        <p class="breadcrumb">Área do cliente <span>/</span> {{ pageTitle }}</p>
         <div class="topbar-right">
-          <span class="today-label">Conecta Assistência · Unidade Centro</span>
+          <span class="today-label">SisTech</span>
           <span class="profile-button"><span class="profile-avatar">{{ userInitials }}</span><span><strong>{{ currentUserName }}</strong><small>Cliente</small></span></span>
         </div>
       </header>
     }
 
-    <main class="page-content" [class.portal-content]="activePage === 'portal'">
-      @if (activePage !== 'portal') {
+    <main class="page-content" [class.portal-content]="isPortalArea">
+      @if (!isPortalArea) {
         <div class="page-heading">
           <div><h1>{{ pageTitle }}</h1><p>{{ pageDescription }}</p></div>
           @if (activePage !== 'dashboard' && activePage !== 'order-detail') {
             <button class="button button-primary" type="button" (click)="openCreateDialog()"><span>＋</span>{{ createLabel }}</button>
           }
           @if (activePage === 'order-detail') {
-            <div class="heading-actions"><button class="button button-secondary" type="button" (click)="printPage()">▤ Imprimir OS</button><button class="button button-secondary" type="button" (click)="showToast('Link demonstrativo pronto para compartilhar.')">↗ Enviar ao cliente</button><button class="button button-primary" type="button" (click)="updateStatus(activeItem!, 'Em reparo', 'Status da ordem atualizado.')">⟳ Atualizar status</button></div>
+            <div class="heading-actions"><button class="button button-secondary" type="button" (click)="printPage()">▤ Imprimir OS</button><button class="button button-secondary" type="button" (click)="showToast('Recurso de compartilhamento indisponível.')">↗ Enviar ao cliente</button><button class="button button-primary" type="button" (click)="updateStatus(activeItem!, 'Em reparo', 'Status da ordem atualizado.')">⟳ Atualizar status</button></div>
           }
         </div>
       }
@@ -87,24 +87,22 @@
       @switch (activePage) {
         @case ('dashboard') {
           <section class="stat-grid">
-            <article class="stat-card"><div class="stat-label">Ordens em andamento <span class="stat-icon blue">▤</span></div><strong>12</strong><small class="positive-text">↑ 2 em relação à semana passada</small></article>
-            <article class="stat-card"><div class="stat-label">Aguardando aprovação <span class="stat-icon amber">◷</span></div><strong>3</strong><small>Orçamentos enviados aos clientes</small></article>
-            <article class="stat-card"><div class="stat-label">Receita neste mês <span class="stat-icon green">＄</span></div><strong>R$ 4.820</strong><small class="positive-text">↑ 12% em relação ao mês anterior</small></article>
-            <article class="stat-card"><div class="stat-label">Prontas para retirada <span class="stat-icon violet">✓</span></div><strong>4</strong><small>Clientes aguardando contato</small></article>
+            <article class="stat-card"><div class="stat-label">Ordens em andamento <span class="stat-icon blue">▤</span></div><strong>{{ ordensEmAndamentoCount }}</strong><small>Ordens ativas vinculadas</small></article>
+            <article class="stat-card"><div class="stat-label">Aguardando aprovação <span class="stat-icon amber">◷</span></div><strong>{{ aguardandoAprovacaoCount }}</strong><small>Orçamentos pendentes</small></article>
+            <article class="stat-card"><div class="stat-label">Receita neste mês <span class="stat-icon green">＄</span></div><strong>{{ receitaMesFormatada }}</strong><small>Total acumulado nas ordens</small></article>
+            <article class="stat-card"><div class="stat-label">Prontas para retirada <span class="stat-icon violet">✓</span></div><strong>{{ prontasParaRetiradaCount }}</strong><small>Ordens prontas para retirada</small></article>
           </section>
           <section class="dashboard-grid">
             <article class="panel chart-panel">
               <div class="panel-heading"><div><h2>Ordens de serviço</h2><p>Movimento nos últimos 7 dias</p></div><select aria-label="Período do gráfico"><option>Esta semana</option><option>Este mês</option></select></div>
               <div class="chart-legend"><span><i class="legend-blue"></i> Recebidas</span><span><i class="legend-light"></i> Concluídas</span></div>
               <div class="bar-chart" aria-label="Gráfico de ordens de serviço da semana">
-                @for (bar of [35, 55, 44, 77, 57, 91, 68]; track $index) {
-                  <div class="bar-group"><div class="bar-pair"><span class="bar-main" [style.height.%]="bar"></span><span class="bar-secondary" [style.height.%]="bar * 0.64"></span></div><small>{{ ['Qui', 'Sex', 'Sáb', 'Dom', 'Seg', 'Ter', 'Qua'][$index] }}</small></div>
-                }
+                <p class="fine-print">Sem dados suficientes para exibir o gráfico.</p>
               </div>
             </article>
             <article class="panel workload-panel"><div class="panel-heading"><div><h2>Equipe técnica</h2><p>Capacidade de atendimento</p></div><button class="text-link" type="button" (click)="navigate('technicians')">Ver equipe</button></div>
               @for (tech of records.technicians; track tech.id) {
-                <div class="workload-row"><span class="mini-avatar">{{ tech.name.slice(0, 1) }}</span><span class="workload-person"><strong>{{ tech.name }}</strong><small>{{ tech.status }}</small></span><div class="workload-bar"><i [style.width]="tech.value === '0 / 4' ? '8%' : '54%'"></i></div></div>
+                <div class="workload-row"><span class="mini-avatar">{{ tech.name.slice(0, 1) }}</span><span class="workload-person"><strong>{{ tech.name }}</strong><small>{{ tech.status }}</small></span><div class="workload-bar"><i [style.width.%]="0"></i></div></div>
               }
             </article>
           </section>
@@ -115,20 +113,28 @@
               }
             </tbody></table></div>
           </section>
-          <section class="next-actions"><div><span class="action-dot amber"></span><strong>Aprovação do cliente</strong><button type="button" (click)="navigate('budgets')">#1048 · enviar lembrete para Ana Costa →</button></div><div><span class="action-dot blue"></span><strong>Retirada agendada</strong><button type="button" (click)="navigate('appointments')">#1046 · Carla Mendes · hoje às 14:00 →</button></div><div><span class="action-dot green"></span><strong>Nova solicitação</strong><button type="button" (click)="navigate('orders')">#1043 · PlayStation 5 · Rafael Oliveira →</button></div></section>
+            @if (records.orders.length > 0) {
+              <section class="next-actions">
+                @for (ordem of records.orders.slice(0, 3); track ordem.id) {
+                  <div><span class="action-dot blue"></span><strong>{{ ordem.id }}</strong><button type="button" (click)="openOrder(ordem)">{{ ordem.name }} · {{ ordem.status }} →</button></div>
+                }
+              </section>
+            }
         }
 
         @case ('order-detail') {
           <div class="detail-back"><button class="text-link" type="button" (click)="navigate('orders')">← Voltar para ordens de serviço</button></div>
-          <div class="order-title-line"><div><h2>{{ activeItem?.id ?? 'OS #1048' }}</h2><p>{{ activeItem?.name ?? 'Ana Costa' }} · {{ activeItem?.detail ?? 'iPhone 13 · aberto em 12/10/2026 às 09:20' }}</p></div><span [class]="statusClass(activeItem?.status ?? 'Aguard. aprovação')">{{ activeItem?.status ?? 'Aguard. aprovação' }}</span></div>
+          <div class="order-title-line"><div><h2>{{ activeItem?.id ?? '—' }}</h2><p>{{ activeItem?.name ?? '—' }} · {{ activeItem?.detail ?? '—' }}</p></div><span [class]="statusClass(activeItem?.status ?? '—')">{{ activeItem?.status ?? '—' }}</span></div>
           <section class="panel progress-panel"><div class="progress-steps">@for (step of ['Recebido', 'Diagnóstico', 'Aprovação', 'Em reparo', 'Pronto', 'Entregue']; track step; let i = $index) { <button class="progress-step" [class.progress-complete]="i < orderStageIndex" [class.progress-current]="i === orderStageIndex" type="button" (click)="updateStatus(activeItem!, step, 'Etapa atualizada para ' + step + '.')"><span>{{ i < orderStageIndex ? '✓' : i + 1 }}</span><small>{{ step }}</small></button> }</div></section>
           <div class="order-detail-grid"><div class="detail-main">
-            <section class="panel"><div class="panel-heading"><div><h2>Cliente e aparelho</h2><p>Informações do atendimento</p></div></div><div class="facts-grid"><div><small>Cliente</small><strong>{{ activeItem?.name ?? 'Ana Costa' }}</strong></div><div><small>Telefone</small><strong>(11) 99912-3401</strong></div><div><small>Aparelho</small><strong>Apple iPhone 13 · 128 GB</strong></div><div><small>Número de série</small><strong>APL13-0821</strong></div><div class="fact-wide"><small>Condição de entrada</small><strong>Tela trincada no canto inferior; marcas leves na lateral.</strong></div></div></section>
-            <section class="panel"><div class="panel-heading"><div><h2>Diagnóstico técnico</h2><p>Registro por Marina Souza em 13/10/2026 às 11:40</p></div></div><p class="description-copy">Tela trincada; touch intermitente após queda.</p><label class="note-label" for="diagnosis">Diagnóstico</label><textarea id="diagnosis" class="field-input" rows="3">Conjunto OLED danificado após impacto. Touch apresenta falhas na região inferior.</textarea><label class="note-label" for="solution">Solução proposta</label><textarea id="solution" class="field-input" rows="2">Substituir conjunto de tela e vedação. Realizar testes de imagem, toque e carregamento.</textarea><button class="button button-primary button-small" type="button" (click)="showToast('Diagnóstico salvo nesta demonstração.')">Salvar diagnóstico</button></section>
-            <section class="panel"><div class="panel-heading"><div><h2>Documentos e registro de entrada</h2><p>Fotos e arquivos associados à ordem</p></div><label class="text-link file-label">Adicionar arquivo<input type="file" (change)="showToast('Arquivo selecionado para esta demonstração.')" /></label></div><div class="file-row"><span>▤</span><div><strong>Termo de recebimento — OS #1048.pdf</strong><small>245 KB · anexado por Paula em 12/10/2026</small></div><button class="table-action" type="button" (click)="printPage()">Baixar</button></div></section>
-          </div><aside class="detail-aside"><section class="panel budget-summary"><div class="panel-heading"><div><h2>Orçamento ORC-048</h2><p>Enviado hoje às 15:10</p></div><span [class]="statusClass(activeItem?.status ?? 'Pendente')">{{ activeItem?.status ?? 'Pendente' }}</span></div><strong class="total-value">{{ activeItem?.value ?? 'R$ 480,00' }}</strong><small>Estimativa do serviço · garantia de 90 dias</small><button class="button button-secondary button-small" type="button" (click)="navigate('budgets')">Ver orçamento completo</button></section>
-            <section class="panel"><div class="panel-heading"><div><h2>Histórico da ordem</h2><p>O mais recente primeiro</p></div></div><ol class="history-list"><li><span class="history-check amber">◷</span><div><small>13/10/2026 · 15:10</small><strong>Orçamento enviado</strong><p>Aguardando aprovação do cliente.</p></div></li><li><span class="history-check">✓</span><div><small>13/10/2026 · 11:40</small><strong>Diagnóstico concluído</strong><p>Marina identificou necessidade de troca de tela.</p></div></li><li><span class="history-check">✓</span><div><small>12/10/2026 · 09:20</small><strong>Aparelho recebido</strong><p>Entrada registrada com fotos e termo de recebimento.</p></div></li></ol><label class="note-label" for="order-note">Adicionar observação interna</label><input id="order-note" class="field-input" placeholder="Escreva uma atualização para a equipe..." /><button class="button button-secondary button-small" type="button" (click)="showToast('Observação registrada na demonstração.')">Registrar observação</button></section>
-          </aside></div>
+            <section class="panel"><div class="panel-heading"><div><h2>Cliente e aparelho</h2><p>Informações do atendimento</p></div></div><div class="facts-grid"><div><small>Cliente</small><strong>{{ activeItem?.customer ?? activeItem?.name ?? '—' }}</strong></div><div><small>Telefone</small><strong>—</strong></div><div><small>Aparelho</small><strong>{{ activeItem?.detail ?? '—' }}</strong></div><div><small>Número de série</small><strong>—</strong></div><div class="fact-wide"><small>Condição de entrada</small><strong>{{ activeItem?.category ?? '—' }}</strong></div></div></section>
+            <section class="panel"><div class="panel-heading"><div><h2>Diagnóstico técnico</h2><p>Informações registradas para esta ordem</p></div></div><p class="fine-print">Nenhum diagnóstico registrado.</p><label class="note-label" for="diagnosis">Diagnóstico</label><textarea id="diagnosis" class="field-input" rows="3" placeholder="Informe o diagnóstico técnico..."></textarea><label class="note-label" for="solution">Solução proposta</label><textarea id="solution" class="field-input" rows="2" placeholder="Informe a solução proposta..."></textarea><button class="button button-primary button-small" type="button" (click)="showToast('Preencha o diagnóstico antes de salvar.')">Salvar diagnóstico</button></section>
+            <section class="panel"><div class="panel-heading"><div><h2>Documentos e registro de entrada</h2><p>Fotos e arquivos associados à ordem</p></div><label class="text-link file-label">Adicionar arquivo<input type="file" (change)="showToast('Arquivo selecionado.')" /></label></div>@if (activeItem) { <p class="fine-print">Nenhum documento anexado a esta ordem.</p> } @else { <p class="fine-print">Nenhum anexo disponível.</p> }</section>
+          </div>
+          <aside class="detail-aside"><section class="panel budget-summary"><div class="panel-heading"><div><h2>Orçamento</h2><p>Informações do orçamento vinculado</p></div><span [class]="statusClass(activeItem?.status ?? '—')">{{ activeItem?.status ?? '—' }}</span></div><strong class="total-value">{{ activeItem?.value ?? '—' }}</strong><small>Valor e garantia conforme cadastro do orçamento</small><button class="button button-secondary button-small" type="button" (click)="navigate('budgets')">Ver orçamento completo</button></section>
+            <section class="panel"><div class="panel-heading"><div><h2>Histórico da ordem</h2><p>O mais recente primeiro</p></div></div><p class="fine-print">Nenhum histórico registrado para esta ordem.</p><label class="note-label" for="order-note">Adicionar observação interna</label><input id="order-note" class="field-input" placeholder="Escreva uma atualização para a equipe..." /><button class="button button-secondary button-small" type="button" (click)="showToast('Observação registrada.')">Registrar observação</button></section>
+          </aside>
+          </div>
         }
 
         @case ('portal') {
@@ -137,7 +143,7 @@
               <h1>Olá, {{ currentUserName }}. Acompanhe seu conserto.</h1>
               <p>Acompanhe suas solicitações e atendimentos em um só lugar.</p>
             </div>
-            <button class="button button-secondary" type="button" (click)="showToast('Fale com a assistência: (11) 4000-2026')">♧ Falar com a assistência</button>
+            <button class="button button-secondary" type="button" (click)="showToast('Canal de atendimento não informado.')">♧ Falar com a assistência</button>
           </div>
 
           <section class="portal-summary-grid">
@@ -151,28 +157,8 @@
             </article>
             <article class="panel">
               <span class="portal-summary-icon green">＄</span>
-              <div><small>Valor do orçamento</small><strong>R$ 0,00</strong><span>—</span></div>
+              <div><small>Valor do orçamento</small><strong>—</strong><span>—</span></div>
             </article>
-          </section>
-
-          <section class="panel repair-request-panel" id="repair-request">
-            <div class="panel-heading">
-              <div><h2>Solicitar conserto</h2><p class="panel-subtitle">Descreva o defeito para a equipe técnica avaliar.</p></div>
-            </div>
-            <form class="repair-request-form" (ngSubmit)="submitRepairRequest()">
-              <div class="repair-request-fields">
-                <label class="note-label" for="repair-device">Aparelho e modelo
-                  <input id="repair-device" class="field-input" name="repairDevice" [(ngModel)]="repairDevice" placeholder="Ex.: Smartphone, notebook..." required />
-                </label>
-                <label class="note-label" for="repair-problem">Descreva o problema
-                  <textarea id="repair-problem" class="field-input" name="repairProblem" [(ngModel)]="repairProblem" rows="3" maxlength="1000" placeholder="Explique o defeito, quando começou e o que acontece ao usar o aparelho..." required></textarea>
-                </label>
-              </div>
-              <div class="repair-request-footer">
-                <small class="fine-print">A solicitação será registrada para avaliação da equipe técnica.</small>
-                <button class="button button-primary" type="submit">Enviar para o técnico</button>
-              </div>
-            </form>
           </section>
 
           <section class="panel portal-order" id="portal-order">
@@ -199,56 +185,95 @@
               </section>
             </div>
             <aside class="portal-aside">
-              <section class="panel approve-panel" id="portal-budget">
-                <h2>Orçamento</h2>
-                <p class="panel-subtitle">Nenhum orçamento disponível para aprovação.</p>
-                <div class="price-total"><span>Valor total</span><strong>R$ 0,00</strong></div>
-              </section>
               <section class="panel">
                 <h2>Precisa de ajuda?</h2>
                 <p class="panel-subtitle">Fale com a assistência técnica.</p>
-                <strong>(11) 4000-2026</strong>
+                <strong>Canal de atendimento não informado</strong>
               </section>
             </aside>
           </div>
-          <footer class="page-footer">Acesso privado · seus dados são protegidos <span>SISTECNICA</span></footer>
         }
+
+        @case ('portal-request') {
+          <div class="portal-greeting"><div><h1>Solicitar conserto</h1><p>Conte qual aparelho precisa de atendimento e descreva o problema.</p></div></div>
+          <section class="panel repair-request-panel">
+            <div class="panel-heading">
+              <div><h2>Nova solicitação</h2><p class="panel-subtitle">A equipe técnica avaliará as informações enviadas.</p></div>
+            </div>
+            <form class="repair-request-form" (ngSubmit)="submitRepairRequest()">
+              <div class="repair-request-fields">
+                <label class="note-label" for="repair-device">Aparelho e modelo
+                  <input id="repair-device" class="field-input" name="repairDevice" [(ngModel)]="repairDevice" placeholder="Ex.: Smartphone, notebook..." required />
+                </label>
+                <label class="note-label" for="repair-problem">Descreva o problema
+                  <textarea id="repair-problem" class="field-input" name="repairProblem" [(ngModel)]="repairProblem" rows="3" maxlength="1000" placeholder="Explique o defeito, quando começou e o que acontece ao usar o aparelho..." required></textarea>
+                </label>
+              </div>
+              <div class="repair-request-footer">
+                <small class="fine-print">A solicitação será registrada para avaliação da equipe técnica.</small>
+                <button class="button button-primary" type="submit">Enviar para o técnico</button>
+              </div>
+            </form>
+          </section>
+        }
+
+        @case ('portal-budget') {
+          <div class="portal-greeting"><div><h1>Orçamento</h1><p>Confira os valores e decida se deseja autorizar o reparo.</p></div></div>
+          <div class="portal-grid">
+            <section class="panel approve-panel" id="portal-budget">
+              <div class="portal-order-header">
+                <div><h2>Orçamento</h2><p class="panel-subtitle">Nenhum orçamento disponível para aprovação.</p></div>
+                <span class="badge badge-gray">{{ portalApproved ? 'Aprovado pelo cliente' : 'Sem orçamento' }}</span>
+              </div>
+              <div class="price-total"><span>Valor total</span><strong>—</strong></div>
+              <p class="fine-print">Nenhum valor foi cobrado até o momento.</p>
+              <label class="consent-check"><input type="checkbox" [checked]="portalConsent" (change)="setPortalConsent($event)" /> Li o orçamento e concordo com os valores, o prazo e a garantia informados.</label>
+              <button class="button button-primary button-full" type="button" (click)="approvePortalBudget()">✓ Aprovar orçamento</button>
+              <button class="button button-danger button-full" type="button" (click)="showToast('Solicitação de recusa registrada.')">Não quero realizar o reparo</button>
+            </section>
+            <aside class="panel">
+              <h2>Precisa de ajuda?</h2>
+              <p class="panel-subtitle">Fale com a assistência técnica.</p>
+              <strong>Canal de atendimento não informado</strong>
+            </aside>
+          </div>
+        }
+
         @case ('appointments') {
-          <section class="panel schedule-panel"><div class="schedule-toolbar"><div class="schedule-date-controls"><button type="button" (click)="showToast('Exibindo semana anterior na demonstração.')">‹</button><button class="button button-secondary button-small" type="button">Hoje</button><button type="button" (click)="showToast('Exibindo próxima semana na demonstração.')">›</button><strong>12 – 16 de outubro de 2026</strong></div><div class="schedule-filters"><button class="segmented-active" type="button">Semana</button><button type="button" (click)="showToast('Visualização diária selecionada.')">Dia</button><select aria-label="Filtrar por técnico"><option>Todos os técnicos</option>@for (tech of records.technicians; track tech.id) { <option>{{ tech.name }}</option> }</select></div></div><h2 class="section-title">Agenda da semana</h2><p class="panel-subtitle">Atendimento de segunda a sexta · 08:00 às 18:00</p><div class="week-grid">@for (day of ['Seg|12', 'Ter|13', 'Qua|14', 'Qui|15', 'Sex|16']; track day; let i = $index) { <div class="week-day" [class.day-today]="i === 2"><strong>{{ day.split('|')[0] }}</strong><b>{{ day.split('|')[1] }}</b><div class="day-events">@for (item of records.appointments.slice(i % 2, i % 2 + 2); track item.id) { <button class="day-event" type="button" (click)="chooseItem(item)"><small>{{ item.value }}</small><strong>{{ item.customer }}</strong><span>{{ item.detail.split('·')[0] }}</span><em [class]="statusClass(item.status)">{{ item.status }}</em></button> }</div></div> }</div><p class="fine-print">Retiradas pendentes serão confirmadas após a conclusão do reparo. A entrega da OS #1048 depende da aprovação do orçamento.</p></section>
-          <section class="panel table-panel"><div class="panel-heading"><div><h2>Agendamentos de hoje</h2><p>14/10/2026 · 3 compromissos</p></div><button class="text-link" type="button" (click)="openCreateDialog()">＋ Novo agendamento</button></div><div class="table-scroll"><table><thead><tr><th>Horário</th><th>Cliente / ordem</th><th>Tipo / responsável</th><th>Situação</th><th>Ação</th></tr></thead><tbody>@for (item of filteredItems; track item.id) { <tr><td>{{ item.value }}</td><td><strong>{{ item.customer }}</strong><small>{{ item.id }}</small></td><td><strong>{{ item.detail }}</strong><small>{{ item.category }}</small></td><td><span [class]="statusClass(item.status)">{{ item.status }}</span></td><td><button class="table-action" type="button" (click)="updateStatus(item, 'Realizado', 'Agendamento marcado como realizado.')">Concluir</button></td></tr> }</tbody></table></div></section>
+          <section class="panel schedule-panel"><div class="schedule-toolbar"><div class="schedule-date-controls"><strong>Agenda de atendimentos</strong></div><div class="schedule-filters"><select aria-label="Filtrar por técnico"><option>Todos os técnicos</option>@for (tech of records.technicians; track tech.id) { <option>{{ tech.name }}</option> }</select></div></div><h2 class="section-title">Agenda</h2><p class="panel-subtitle">Os horários serão exibidos quando houver agendamentos cadastrados.</p></section>
+          <section class="panel table-panel"><div class="panel-heading"><div><h2>Agendamentos de hoje</h2><p>Compromissos cadastrados</p></div><button class="text-link" type="button" (click)="openCreateDialog()">＋ Novo agendamento</button></div><div class="table-scroll"><table><thead><tr><th>Horário</th><th>Cliente / ordem</th><th>Tipo / responsável</th><th>Situação</th><th>Ação</th></tr></thead><tbody>@for (item of filteredItems; track item.id) { <tr><td>{{ item.value }}</td><td><strong>{{ item.customer }}</strong><small>{{ item.id }}</small></td><td><strong>{{ item.detail }}</strong><small>{{ item.category }}</small></td><td><span [class]="statusClass(item.status)">{{ item.status }}</span></td><td><button class="table-action" type="button" (click)="updateStatus(item, 'Realizado', 'Agendamento marcado como realizado.')">Concluir</button></td></tr> }</tbody></table></div></section>
         }
 
         @case ('budgets') {
-          <section class="stat-grid three-stats"><article class="stat-card"><div class="stat-label">Aguardando aprovação</div><strong>1 <small>orçamento · R$ 480,00</small></strong></article><article class="stat-card"><div class="stat-label">Aprovados neste mês</div><strong>4 <small>orçamentos · R$ 1.770,00</small></strong></article><article class="stat-card"><div class="stat-label">Recusados</div><strong>1 <small>orçamento · R$ 150,00</small></strong></article></section>
-          <section class="panel table-panel"><div class="list-toolbar"><div class="search-box"><span>⌕</span><input [(ngModel)]="searchTerm" placeholder="Buscar orçamento, OS ou cliente" /></div><select [(ngModel)]="statusFilter" aria-label="Filtrar situação"><option>Todos</option><option>Pendente</option><option>Aprovado</option><option>Recusado</option></select><select aria-label="Filtrar mês"><option>Outubro de 2026</option><option>Setembro de 2026</option></select><button class="button button-secondary button-small" type="button" (click)="exportRecords()">⇩ Exportar</button></div><div class="table-scroll"><table><thead><tr><th>Orçamento / OS</th><th>Cliente / aparelho</th><th>Enviado em</th><th>Validade</th><th>Total</th><th>Situação</th><th>Ação</th></tr></thead><tbody>@for (item of filteredItems; track item.id) { <tr (click)="chooseItem(item)"><td><a class="table-id">{{ item.id }}</a><small>{{ item.detail.split('·')[0] }}</small></td><td><strong>{{ item.customer }}</strong><small>{{ item.detail }}</small></td><td>{{ item.date }}</td><td>16/10/2026</td><td><strong>{{ item.value }}</strong></td><td><span [class]="statusClass(item.status)">{{ item.status }}</span></td><td><button class="table-action" type="button" (click)="$event.stopPropagation(); item.status === 'Pendente' ? approveBudget(item) : showToast('Orçamento ' + item.id + ' selecionado.')">{{ item.status === 'Pendente' ? 'Revisar' : 'Ver' }}</button></td></tr> }</tbody></table></div></section>
-          <section class="panel budget-review"><div><h2>{{ activeItem?.id ?? 'ORC-048' }} · {{ activeItem?.customer ?? 'Ana Costa' }}</h2><p class="panel-subtitle">{{ activeItem?.detail ?? 'OS #1048 · Troca de tela do iPhone 13' }}</p><div class="price-line"><span>Conjunto de tela OLED compatível · 1 un.</span><strong>R$ 300,00</strong></div><div class="price-line"><span>Mão de obra · troca de tela e testes</span><strong>R$ 180,00</strong></div><div class="price-total"><span>Total · sem desconto</span><strong>{{ activeItem?.value ?? 'R$ 480,00' }}</strong></div><p class="fine-print">Prazo após autorização: 2 dias úteis · garantia do serviço: 90 dias após a entrega.</p></div><aside class="approval-card"><h2>Aprovação do cliente</h2><p class="panel-subtitle">Enviado por WhatsApp e portal do cliente.</p><span [class]="statusClass(activeItem?.status ?? 'Pendente')">{{ activeItem?.status ?? 'Pendente' }}</span><label class="note-label" for="approval-note">Observação / comprovante</label><input id="approval-note" class="field-input" placeholder="Registre a confirmação do cliente..." /><button class="button button-primary button-full" type="button" (click)="activeItem && approveBudget(activeItem)">✓ Registrar aprovação</button><button class="button button-danger button-full" type="button" (click)="activeItem && rejectBudget(activeItem)">Recusar</button></aside></section>
+          <section class="stat-grid three-stats"><article class="stat-card"><div class="stat-label">Aguardando aprovação</div><strong>—</strong><small>Sem dados cadastrados</small></article><article class="stat-card"><div class="stat-label">Aprovados neste mês</div><strong>—</strong><small>Sem dados cadastrados</small></article><article class="stat-card"><div class="stat-label">Recusados</div><strong>—</strong><small>Sem dados cadastrados</small></article></section>
+          <section class="panel table-panel"><div class="list-toolbar"><div class="search-box"><span>⌕</span><input [(ngModel)]="searchTerm" placeholder="Buscar orçamento, OS ou cliente" /></div><select [(ngModel)]="statusFilter" aria-label="Filtrar situação"><option>Todos</option><option>Pendente</option><option>Aprovado</option><option>Recusado</option></select><select aria-label="Filtrar mês"><option>Todos os períodos</option></select><button class="button button-secondary button-small" type="button" (click)="exportRecords()">⇩ Exportar</button></div><div class="table-scroll"><table><thead><tr><th>Orçamento / OS</th><th>Cliente / aparelho</th><th>Enviado em</th><th>Validade</th><th>Total</th><th>Situação</th><th>Ação</th></tr></thead><tbody>@for (item of filteredItems; track item.id) { <tr (click)="chooseItem(item)"><td><a class="table-id">{{ item.id }}</a><small>{{ item.detail.split('·')[0] }}</small></td><td><strong>{{ item.customer }}</strong><small>{{ item.detail }}</small></td><td>{{ item.date }}</td><td>—</td><td><strong>{{ item.value }}</strong></td><td><span [class]="statusClass(item.status)">{{ item.status }}</span></td><td><button class="table-action" type="button" (click)="$event.stopPropagation(); item.status === 'Pendente' ? approveBudget(item) : showToast('Orçamento ' + item.id + ' selecionado.')">{{ item.status === 'Pendente' ? 'Revisar' : 'Ver' }}</button></td></tr> }</tbody></table></div></section>
+          <section class="panel budget-review"><div><h2>{{ activeItem?.id ?? '—' }} · {{ activeItem?.customer ?? '—' }}</h2><p class="panel-subtitle">{{ activeItem?.detail ?? '—' }}</p><p class="fine-print">Os itens e valores serão exibidos conforme o orçamento cadastrado.</p><div class="price-total"><span>Total · sem desconto</span><strong>{{ activeItem?.value ?? '—' }}</strong></div><p class="fine-print">Prazo e garantia conforme informações do orçamento.</p></div><aside class="approval-card"><h2>Aprovação do cliente</h2><p class="panel-subtitle">Enviado por WhatsApp e portal do cliente.</p><span [class]="statusClass(activeItem?.status ?? '—')">{{ activeItem?.status ?? '—' }}</span><label class="note-label" for="approval-note">Observação / comprovante</label><input id="approval-note" class="field-input" placeholder="Registre a confirmação do cliente..." /><button class="button button-primary button-full" type="button" (click)="activeItem && approveBudget(activeItem)">✓ Registrar aprovação</button><button class="button button-danger button-full" type="button" (click)="activeItem && rejectBudget(activeItem)">Recusar</button></aside></section>
         }
 
         @case ('payments') {
-          <section class="stat-grid three-stats"><article class="stat-card"><div class="stat-label">Recebido em outubro <span class="stat-icon green">✓</span></div><strong>R$ 900,00</strong><small class="positive-text">3 recebimentos confirmados</small></article><article class="stat-card"><div class="stat-label">A receber <span class="stat-icon amber">◷</span></div><strong>R$ 1.350,00</strong><small>Inclui R$ 480,00 em aprovação</small></article><article class="stat-card"><div class="stat-label">Em atraso <span class="stat-icon red">!</span></div><strong>R$ 420,00</strong><small class="negative-text">1 cobrança · vencida em 13/10</small></article></section>
-          <section class="panel table-panel"><div class="list-toolbar"><div class="search-box"><span>⌕</span><input [(ngModel)]="searchTerm" placeholder="Buscar cliente, OS ou pagamento" /></div><select [(ngModel)]="statusFilter" aria-label="Filtrar situação"><option>Todos</option><option>Pendente</option><option>Pago</option><option>Atrasado</option></select><select aria-label="Filtrar mês"><option>Outubro de 2026</option><option>Setembro de 2026</option></select><button class="button button-secondary button-small" type="button" (click)="exportRecords()">⇩ Exportar</button></div><div class="table-scroll"><table><thead><tr><th>Cliente / OS</th><th>Descrição</th><th>Valor</th><th>Vencimento</th><th>Recebido em</th><th>Forma</th><th>Situação</th><th>Ação</th></tr></thead><tbody>@for (item of filteredItems; track item.id) { <tr (click)="chooseItem(item)"><td><strong>{{ item.customer }}</strong><small>{{ item.id }}</small></td><td>{{ item.detail }}</td><td><strong>{{ item.value }}</strong></td><td>{{ item.date }}</td><td>{{ item.status === 'Pago' ? item.date : '—' }}</td><td>{{ item.category }}</td><td><span [class]="statusClass(item.status)">{{ item.status }}</span></td><td><button class="table-action" type="button" (click)="$event.stopPropagation(); item.status === 'Pago' ? showToast('Recibo disponível para impressão.') : selectPayment(item)">{{ item.status === 'Pago' ? 'Recibo' : 'Receber' }}</button></td></tr> }</tbody></table></div></section>
-          <section class="payment-lower"><div class="panel"><h2>Registrar recebimento</h2><p class="panel-subtitle">Registre um pagamento recebido nesta demonstração.</p><div class="payment-form-grid"><label>Ordem de serviço<input class="field-input" [value]="activeItem?.id ?? 'OS #1047 · Bruno Lima'" readonly /></label><label>Valor recebido<input [(ngModel)]="paymentAmount" class="field-input" inputmode="decimal" placeholder="R$ 0,00" /></label><label>Forma de pagamento<select [(ngModel)]="paymentMethod" class="field-input"><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label><label>Data do recebimento<input [(ngModel)]="paymentDate" class="field-input" type="date" /></label></div><button class="button button-primary button-small" type="button" (click)="confirmPayment()">✓ Confirmar recebimento</button></div><aside class="panel"><h2>Resumo da ordem</h2><p class="panel-subtitle">{{ activeItem?.customer ?? 'Bruno Lima' }} · {{ activeItem?.id ?? 'OS #1047' }}</p><div class="price-total"><span>Saldo a receber</span><strong>{{ activeItem?.value ?? 'R$ 450,00' }}</strong></div><span [class]="statusClass(activeItem?.status ?? 'Pendente')">{{ activeItem?.status ?? 'Pendente' }}</span></aside></section>
+          <section class="stat-grid three-stats"><article class="stat-card"><div class="stat-label">Recebido</div><strong>—</strong><small>Sem dados cadastrados</small></article><article class="stat-card"><div class="stat-label">A receber</div><strong>—</strong><small>Sem dados cadastrados</small></article><article class="stat-card"><div class="stat-label">Em atraso</div><strong>—</strong><small>Sem dados cadastrados</small></article></section>
+          <section class="panel table-panel"><div class="list-toolbar"><div class="search-box"><span>⌕</span><input [(ngModel)]="searchTerm" placeholder="Buscar cliente, OS ou pagamento" /></div><select [(ngModel)]="statusFilter" aria-label="Filtrar situação"><option>Todos</option><option>Pendente</option><option>Pago</option><option>Atrasado</option></select><select aria-label="Filtrar mês"><option>Todos os períodos</option></select><button class="button button-secondary button-small" type="button" (click)="exportRecords()">⇩ Exportar</button></div><div class="table-scroll"><table><thead><tr><th>Cliente / OS</th><th>Descrição</th><th>Valor</th><th>Vencimento</th><th>Recebido em</th><th>Forma</th><th>Situação</th><th>Ação</th></tr></thead><tbody>@for (item of filteredItems; track item.id) { <tr (click)="chooseItem(item)"><td><strong>{{ item.customer }}</strong><small>{{ item.id }}</small></td><td>{{ item.detail }}</td><td><strong>{{ item.value }}</strong></td><td>{{ item.date }}</td><td>{{ item.status === 'Pago' ? item.date : '—' }}</td><td>{{ item.category }}</td><td><span [class]="statusClass(item.status)">{{ item.status }}</span></td><td><button class="table-action" type="button" (click)="$event.stopPropagation(); item.status === 'Pago' ? showToast('Recibo selecionado.') : selectPayment(item)">{{ item.status === 'Pago' ? 'Recibo' : 'Receber' }}</button></td></tr> }</tbody></table></div></section>
+          <section class="payment-lower"><div class="panel"><h2>Registrar recebimento</h2><p class="panel-subtitle">Registre um pagamento recebido.</p><div class="payment-form-grid"><label>Ordem de serviço<input class="field-input" [value]="activeItem?.id ?? '—'" readonly /></label><label>Valor recebido<input [(ngModel)]="paymentAmount" class="field-input" inputmode="decimal" placeholder="R$ 0,00" /></label><label>Forma de pagamento<select [(ngModel)]="paymentMethod" class="field-input"><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label><label>Data do recebimento<input [(ngModel)]="paymentDate" class="field-input" type="date" /></label></div><button class="button button-primary button-small" type="button" (click)="confirmPayment()">✓ Confirmar recebimento</button></div><aside class="panel"><h2>Resumo da ordem</h2><p class="panel-subtitle">{{ activeItem?.customer ?? '—' }} · {{ activeItem?.id ?? '—' }}</p><div class="price-total"><span>Saldo a receber</span><strong>{{ activeItem?.value ?? '—' }}</strong></div><span [class]="statusClass(activeItem?.status ?? '—')">{{ activeItem?.status ?? '—' }}</span></aside></section>
         }
 
         @default {
           <section class="stat-grid three-stats">
-            @if (activePage === 'clients') { <article class="stat-card"><div class="stat-label">Clientes cadastrados</div><strong>{{ records.clients.length }} <small>clientes</small></strong></article><article class="stat-card"><div class="stat-label">Com ordens em andamento</div><strong>5 <small>clientes</small></strong></article><article class="stat-card"><div class="stat-label">Novos neste mês</div><strong>8 <small>clientes</small></strong></article> }
-            @if (activePage === 'devices') { <article class="stat-card"><div class="stat-label">Total cadastrado</div><strong>{{ records.devices.length }} <small>aparelhos</small></strong></article><article class="stat-card"><div class="stat-label">Na assistência</div><strong>6 <small>aparelhos</small></strong></article><article class="stat-card"><div class="stat-label">Categorias</div><strong>6 <small>tipos de equipamento</small></strong></article> }
-            @if (activePage === 'technicians') { <article class="stat-card"><div class="stat-label">Equipe cadastrada</div><strong>{{ records.technicians.length }} <small>técnicos ativos</small></strong></article><article class="stat-card"><div class="stat-label">Em atendimento</div><strong>3 <small>técnicos · 6 ordens</small></strong></article><article class="stat-card"><div class="stat-label">Disponíveis</div><strong>1 <small>técnico</small></strong></article> }
-            @if (activePage === 'services') { <article class="stat-card"><div class="stat-label">Serviços cadastrados</div><strong>{{ records.services.length }} <small>serviços ativos</small></strong></article><article class="stat-card"><div class="stat-label">Política de preços</div><strong><small>Peças cobradas separadamente</small></strong></article><article class="stat-card"><div class="stat-label">Garantia padrão</div><strong>90 <small>dias após a entrega</small></strong></article> }
-            @if (activePage === 'orders') { <article class="stat-card"><div class="stat-label">Todas</div><strong>{{ records.orders.length }} <small>ordens de serviço</small></strong></article><article class="stat-card"><div class="stat-label">Em andamento</div><strong>5 <small>atendimentos</small></strong></article><article class="stat-card"><div class="stat-label">Concluídas no mês</div><strong>12 <small>ordens entregues</small></strong></article> }
-          </section>
-          <section class="panel table-panel">
+            @if (activePage === 'clients') { <article class="stat-card"><div class="stat-label">Clientes cadastrados</div><strong>{{ records.clients.length }} <small>clientes</small></strong></article><article class="stat-card"><div class="stat-label">Com ordens em andamento</div><strong>— <small>clientes</small></strong></article><article class="stat-card"><div class="stat-label">Novos neste mês</div><strong>— <small>clientes</small></strong></article> }
+            @if (activePage === 'devices') { <article class="stat-card"><div class="stat-label">Total cadastrado</div><strong>{{ records.devices.length }} <small>aparelhos</small></strong></article><article class="stat-card"><div class="stat-label">Na assistência</div><strong>— <small>aparelhos</small></strong></article><article class="stat-card"><div class="stat-label">Categorias</div><strong>— <small>tipos de equipamento</small></strong></article> }
+            @if (activePage === 'technicians') { <article class="stat-card"><div class="stat-label">Equipe cadastrada</div><strong>{{ records.technicians.length }} <small>técnicos ativos</small></strong></article><article class="stat-card"><div class="stat-label">Em atendimento</div><strong>— <small>técnicos · ordens</small></strong></article><article class="stat-card"><div class="stat-label">Disponíveis</div><strong>— <small>técnico</small></strong></article> }
+            @if (activePage === 'services') { <article class="stat-card"><div class="stat-label">Serviços cadastrados</div><strong>{{ records.services.length }} <small>serviços ativos</small></strong></article><article class="stat-card"><div class="stat-label">Política de preços</div><strong><small>Peças cobradas separadamente</small></strong></article><article class="stat-card"><div class="stat-label">Garantia padrão</div><strong>— <small>conforme cadastro</small></strong></article> }
             @if (activePage === 'orders') { <div class="filter-tabs">@for (filter of ['Todos', 'Aguard.', 'Em reparo', 'Concluída', 'Entregue', 'Cancelada']; track filter) { <button [class.filter-tab-active]="statusFilter === filter" type="button" (click)="statusFilter = filter">{{ filter }}</button> }</div> }
+            </section>
+            <section class="panel table-panel">
             <div class="list-toolbar"><div class="search-box"><span>⌕</span><input [(ngModel)]="searchTerm" [placeholder]="activePage === 'clients' ? 'Buscar por nome, e-mail ou telefone' : activePage === 'devices' ? 'Buscar modelo, número de série ou cliente' : activePage === 'technicians' ? 'Buscar técnico ou especialidade' : activePage === 'services' ? 'Buscar serviço ou código' : 'Buscar OS, cliente ou aparelho'" /></div><select [(ngModel)]="statusFilter" aria-label="Filtrar por situação"><option>Todos</option>@for (item of filteredItems; track $index) { <option>{{ item.status }}</option> }</select><button class="button button-secondary button-small" type="button" (click)="exportRecords()">⇩ Exportar</button></div>
             <div class="table-scroll"><table><thead><tr><th>{{ activePage === 'orders' ? 'OS / Entrada' : activePage === 'devices' ? 'Aparelho / série' : activePage === 'technicians' ? 'Técnico' : activePage === 'services' ? 'Serviço' : 'Cliente' }}</th><th>{{ activePage === 'orders' ? 'Cliente / aparelho' : activePage === 'devices' ? 'Cliente' : activePage === 'technicians' ? 'Especialidade' : activePage === 'services' ? 'Categoria' : 'Contato' }}</th><th>{{ activePage === 'orders' ? 'Situação' : activePage === 'devices' ? 'Categoria' : activePage === 'technicians' ? 'Ordens atribuídas' : activePage === 'services' ? 'Mão de obra' : 'Última OS' }}</th><th>{{ activePage === 'orders' ? 'Técnico' : activePage === 'devices' ? 'Vínculo' : activePage === 'technicians' ? 'Disponibilidade' : activePage === 'services' ? 'Prazo' : 'Cadastro' }}</th><th>{{ activePage === 'orders' || activePage === 'services' ? 'Valor' : 'Situação' }}</th><th>Ação</th></tr></thead><tbody>
               @for (item of filteredItems; track item.id) {
                 <tr [class.row-selected]="activeItem?.id === item.id" (click)="chooseItem(item)"><td>@if (activePage === 'orders') { <a class="table-id">{{ item.id }}</a><small>{{ item.date }}</small> } @else { <strong>{{ item.name }}</strong><small>{{ item.id }}</small> }</td><td><strong>{{ activePage === 'orders' ? item.name : activePage === 'clients' ? item.detail.split('·')[0] : activePage === 'devices' ? item.customer : activePage === 'technicians' ? item.detail.split('·')[1] : item.category }}</strong><small>{{ activePage === 'orders' || activePage === 'devices' ? item.detail : item.customer }}</small></td><td>@if (activePage === 'orders') { <span [class]="statusClass(item.status)">{{ item.status }}</span> } @else { <span>{{ activePage === 'devices' ? item.category : activePage === 'technicians' ? item.category : activePage === 'services' ? item.value : item.date }}</span> }</td><td>{{ activePage === 'orders' ? item.category : activePage === 'technicians' ? item.status : activePage === 'services' ? item.date : item.value }}</td><td>@if (activePage === 'orders' || activePage === 'services') { {{ item.value }} } @else { <span [class]="statusClass(item.status)">{{ item.status }}</span> }</td><td><button class="table-action" type="button" (click)="$event.stopPropagation(); activePage === 'orders' ? openOrder(item) : startEdit(item)">{{ activePage === 'orders' ? 'Abrir' : 'Editar' }}</button>@if (activePage === 'services' || activePage === 'clients' || activePage === 'technicians') { <button class="table-action" type="button" (click)="$event.stopPropagation(); deleteRecord(item)">Excluir</button> }</td></tr>
               } @empty { <tr><td class="empty-state" colspan="6">Nenhum registro corresponde à busca.</td></tr> }
-            </tbody></table></div><div class="table-footer">Mostrando {{ filteredItems.length }} de {{ records[activePage].length }} registros <span>‹　1　›</span></div>
+            </tbody></table></div><div class="table-footer">Mostrando {{ filteredItems.length }} registros <span>‹ 1 ›</span></div>
           </section>
           @if (activePage === 'orders') {
-            <section class="next-actions"><div><span class="action-dot amber"></span><strong>Aprovação do cliente</strong><button type="button" (click)="openOrder(records.orders[0]!)">#1048 · enviar lembrete para Ana Costa →</button></div><div><span class="action-dot blue"></span><strong>Retirada agendada</strong><button type="button" (click)="navigate('appointments')">#1046 · Carla Mendes · hoje às 14:00 →</button></div><div><span class="action-dot green"></span><strong>Nova solicitação</strong><button type="button" (click)="openCreateDialog()">＋ Criar ordem de serviço →</button></div></section>
+            @if (records.orders.length > 0) { <section class="next-actions">@for (ordem of records.orders.slice(0, 3); track ordem.id) { <div><span class="action-dot blue"></span><strong>{{ ordem.id }}</strong><button type="button" (click)="openOrder(ordem)">{{ ordem.name }} · {{ ordem.status }} →</button></div> }</section> }
           }
           @if (activePage === 'clients' || activePage === 'devices' || activePage === 'technicians' || activePage === 'services') {
             @if (activeItem; as item) {
@@ -258,15 +283,52 @@
         }
       }
 
-      @if (activePage !== 'portal') { <footer class="page-footer">Conecta Assistência · SISTECNICA <span>Dados fictícios para demonstração</span></footer> }
+      @if (isPortalArea) {
+        <footer class="page-footer">Acesso privado · seus dados são protegidos <span>SisTech · Tecnologia SisTech</span></footer>
+      } @else {
+        <footer class="page-footer">SisTech · SISTECH <span>Sistema de gestão de assistências técnicas</span></footer>
+      }
     </main>
   </div>
 
   @if (showCreateDialog) {
     <div class="dialog-backdrop" (click)="closeCreateDialog()">
       <section aria-labelledby="dialog-title" aria-modal="true" class="dialog-card" role="dialog" (click)="$event.stopPropagation()">
-        <div class="panel-heading"><div><h2 id="dialog-title">{{ createLabel }}</h2><p class="panel-subtitle">Preencha os dados para adicionar à demonstração.</p></div><button class="dialog-close" aria-label="Fechar" type="button" (click)="closeCreateDialog()">×</button></div>
-        <form (ngSubmit)="saveRecord()"><div class="dialog-fields">@for (field of createFields; track field.key) { <label>{{ field.label }}<input [value]="draft[field.key] ?? ''" (input)="updateDraft(field.key, $event)" [name]="field.key" [placeholder]="field.placeholder" required /></label> }</div><div class="dialog-actions"><button class="button button-secondary" type="button" (click)="closeCreateDialog()">Cancelar</button><button class="button button-primary" type="submit">Salvar registro</button></div></form>
+                <div class="panel-heading"><div><h2 id="dialog-title">{{ createLabel }}</h2><p class="panel-subtitle">Preencha os dados para cadastrar o registro.</p></div><button class="dialog-close" aria-label="Fechar" type="button" (click)="closeCreateDialog()">×</button></div>
+        <form (ngSubmit)="saveRecord()"><div class="dialog-fields">
+          @if (activePage === 'devices') {
+            <label>Cliente
+              <select class="field-input" name="id_cliente" [value]="draft['id_cliente'] ?? ''" (change)="updateDraft('id_cliente', $event)" required>
+                <option value="">Selecione um cliente</option>
+                @for (cliente of deviceClients; track cliente.id ?? cliente.id_cliente) { <option [value]="cliente.id ?? cliente.id_cliente">{{ cliente.nome }}</option> }
+              </select>
+            </label>
+            <label>Tipo de aparelho
+              <select class="field-input" name="id_tipo" [value]="draft['id_tipo'] ?? ''" (change)="updateDraft('id_tipo', $event)" required>
+                <option value="">Selecione um tipo</option>
+                @for (tipo of deviceTypes; track tipo.id_tipo ?? tipo.id) { <option [value]="tipo.id_tipo ?? tipo.id">{{ tipo.nome }}</option> }
+              </select>
+            </label>
+            <label>Marca
+              <select class="field-input" name="id_marca" [value]="draft['id_marca'] ?? ''" (change)="updateDraft('id_marca', $event)" required>
+                <option value="">Selecione uma marca</option>
+                @for (marca of deviceBrands; track marca.id_marca ?? marca.id) { <option [value]="marca.id_marca ?? marca.id">{{ marca.nome }}</option> }
+              </select>
+            </label>
+            <label>Modelo
+              <select class="field-input" name="id_modelo" [value]="draft['id_modelo'] ?? ''" (change)="updateDraft('id_modelo', $event)" required>
+                <option value="">Selecione um modelo</option>
+                @for (modelo of deviceModels; track modelo.id_modelo ?? modelo.id) { <option [value]="modelo.id_modelo ?? modelo.id">{{ modelo.nome }}{{ modelo.marcas?.nome ? ' · ' + modelo.marcas.nome : '' }}</option> }
+              </select>
+            </label>
+            <label>Descrição
+              <textarea class="field-input" name="descricao" rows="3" [value]="draft['descricao'] ?? ''" (input)="updateDraft('descricao', $event)" placeholder="Descreva o aparelho ou suas características" required></textarea>
+            </label>
+          } @else {
+            @for (field of createFields; track field.key) { <label>{{ field.label }}<input [value]="draft[field.key] ?? ''" (input)="updateDraft(field.key, $event)" [name]="field.key" [placeholder]="field.placeholder" required /></label> }
+          }
+        </div><div class="dialog-actions"><button class="button button-secondary" type="button" (click)="closeCreateDialog()">Cancelar</button><button class="button button-primary" type="submit">Salvar registro</button></div></form>
+
       </section>
     </div>
   }
