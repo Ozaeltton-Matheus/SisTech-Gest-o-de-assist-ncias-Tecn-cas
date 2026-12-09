@@ -43,7 +43,7 @@ export class AuthService {
 
     async login(usuario: UsuarioPublico) {
         const payload = {
-            sub: usuario.id_usuario,
+            sub: usuario.id_usuario ?? (usuario as any).id,
             email: usuario.email,
         };
 

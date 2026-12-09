@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { RepairRequestService } from './repair-request';
 
@@ -18,9 +18,11 @@ type Page =
   | 'budgets'
   | 'payments'
   | 'order-detail'
-  | 'portal';
+  | 'portal'
+  | 'portal-request'
+  | 'portal-budget';
 
-type ListPage = Exclude<Page, 'dashboard' | 'order-detail' | 'portal'>;
+type ListPage = Exclude<Page, 'dashboard' | 'order-detail' | 'portal' | 'portal-request' | 'portal-budget'>;
 
 interface Item {
   id: string;
@@ -35,17 +37,17 @@ interface Item {
 
 @Component({
   selector: 'app-workspace',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './workspace.html',
 })
 export class WorkspacePage {
   // 1 = localhost (teste local) | 2 = Render (producao/remoto)
-  private readonly ambienteApi: 1 | 2 = 2;
+  private readonly ambienteApi: 1 | 2 = 1;
 
   private get apiUrl(): string {
     return this.ambienteApi === 1
       ? 'http://localhost:3000'
-      : 'https://sistech-api.onrender.com';
+      : 'http://localhost:3000';
   }
 
   private readonly router = inject(Router);
@@ -55,6 +57,8 @@ export class WorkspacePage {
   private readonly http = inject(HttpClient);
   protected activePage: Page = 'dashboard';
   protected currentUserName = 'Usuário';
+  protected isClientUser = false;
+  protected currentUserRoleLabel = 'Usuário';
 
   protected searchTerm = '';
   protected statusFilter = 'Todos';
@@ -63,6 +67,10 @@ export class WorkspacePage {
   protected isMobileMenuOpen = false;
   protected toast = '';
   protected draft: Record<string, string> = {};
+  protected deviceClients: any[] = [];
+  protected deviceBrands: any[] = [];
+  protected deviceTypes: any[] = [];
+  protected deviceModels: any[] = [];
   protected portalApproved = false;
   protected portalConsent = false;
   protected notificationOpen = false;
@@ -115,7 +123,18 @@ export class WorkspacePage {
 
   protected get pageTitle(): string {
     if (this.activePage === 'order-detail') return 'Detalhe da ordem de serviço';
+    if (this.activePage === 'portal') return 'Meus reparos';
+    if (this.activePage === 'portal-request') return 'Solicitar conserto';
+    if (this.activePage === 'portal-budget') return 'Orçamento';
     return this.navigation.find((item) => item.page === this.activePage)?.label ?? 'Portal do cliente';
+  }
+
+  protected get isPortalArea(): boolean {
+    return (
+      this.activePage === 'portal' ||
+      this.activePage === 'portal-request' ||
+      this.activePage === 'portal-budget'
+    );
   }
 
   protected get pageDescription(): string {
@@ -227,6 +246,9 @@ export class WorkspacePage {
   }
 
   protected navigate(page: Page): void {
+    if (this.isClientUser && !this.clientPages.includes(page)) {
+      page = 'portal';
+    }
     this.searchTerm = '';
     this.statusFilter = 'Todos';
     this.selectedItem = null;
@@ -243,9 +265,10 @@ export class WorkspacePage {
     }
   }
 
-  protected openCreateDialog(): void {
+protected openCreateDialog(): void {
     this.draft = {};
     this.showCreateDialog = true;
+    if (this.activePage === 'devices') this.loadDeviceOptions();
     this.cdr.detectChanges();
   }
 
@@ -257,6 +280,48 @@ export class WorkspacePage {
   protected saveRecord(): void {
     if (!this.isListPage(this.activePage)) return;
 
+    if (this.activePage === 'devices') {
+      const token = localStorage.getItem('sistecnica-token');
+      if (!token) {
+        this.showToast('Sua sessão expirou. Faça login novamente.');
+        return;
+      }
+
+      const payload = {
+        id_cliente: Number(this.draft['id_cliente']),
+        id_tipo: Number(this.draft['id_tipo']),
+        id_marca: Number(this.draft['id_marca']),
+        id_modelo: Number(this.draft['id_modelo']),
+        descricao: this.draft['descricao']?.trim() || '',
+      };
+
+      if (
+        !Number.isInteger(payload.id_cliente) || payload.id_cliente <= 0 ||
+        !Number.isInteger(payload.id_tipo) || payload.id_tipo <= 0 ||
+        !Number.isInteger(payload.id_marca) || payload.id_marca <= 0 ||
+        !Number.isInteger(payload.id_modelo) || payload.id_modelo <= 0 ||
+        !payload.descricao
+      ) {
+        this.showToast('Selecione cliente, tipo, marca e modelo e informe a descrição.');
+        return;
+      }
+
+      const headers = { Authorization: `Bearer ${token}` };
+      this.http.post(`${this.apiUrl}/aparelhos`, payload, { headers }).subscribe({
+        next: () => {
+          this.showCreateDialog = false;
+          this.draft = {};
+          this.showToast('Aparelho cadastrado no banco de dados!');
+          this.loadDevices();
+        },
+        error: (erro) => {
+          console.error('Erro ao cadastrar aparelho:', erro);
+          const mensagem = erro?.error?.message;
+          this.showToast(Array.isArray(mensagem) ? mensagem.join(' ') : mensagem || 'Erro ao cadastrar aparelho. Confira os dados.');
+        },
+      });
+      return;
+    }
     if (this.activePage === 'orders') {
       const cliente = this.draft['customer']?.trim();
       const equipamento = this.draft['name']?.trim();
@@ -316,7 +381,7 @@ export class WorkspacePage {
         valor: valorNumerico,
       };
 
-      this.http.post(`${this.apiUrl}/servicos`, payload, { headers }).subscribe({
+      this.http.post(`${this.apiUrl}/ordens-servico`, payload, { headers }).subscribe({
         next: () => {
           this.showCreateDialog = false;
           this.showToast('Serviço salvo no banco de dados!');
@@ -331,7 +396,42 @@ export class WorkspacePage {
       return;
     }
 
-    const list = this.records[this.activePage];
+    if (this.activePage === 'devices') {
+  const token = localStorage.getItem('sistecnica-token');
+  const nome = (this.draft['name'] || this.draft['nome'] || '').trim();
+  const descricao = (this.draft['detail'] || this.draft['descricao'] || nome).trim();
+  const id_cliente = Number(this.draft['id_cliente'] || Number(localStorage.getItem('sistecnica-user-id') || 0) || 0);
+  const id_tipo = Number(this.draft['id_tipo'] || 1);
+  const id_marca = Number(this.draft['id_marca'] || 1);
+  const id_modelo = Number(this.draft['id_modelo'] || 1);
+
+  if (!token) {
+    this.showToast('Sessão expirada. Faça login novamente.');
+    return;
+  }
+
+  this.http.post<any>(
+    `${this.apiUrl}/aparelhos`,
+    { nome, descricao, id_cliente, id_tipo, id_marca, id_modelo },
+    { headers: { Authorization: `Bearer ${token}` } },
+  ).subscribe({
+    next: () => {
+      this.showCreateDialog = false;
+      this.draft = {};
+      this.showToast('Aparelho salvo no banco com sucesso.');
+      this.loadServices();
+      this.cdr.detectChanges();
+    },
+    error: (err) => {
+      const msg = err?.error?.message || 'Erro ao cadastrar aparelho no banco.';
+      this.showToast(Array.isArray(msg) ? msg.join(' · ') : msg);
+      this.cdr.detectChanges();
+    },
+  });
+  return;
+}
+
+const list = this.records[this.activePage];
     const row: Item = {
       id: `${this.activePage.slice(0, 3).toUpperCase()}-${String(Date.now()).slice(-4)}`,
       name,
@@ -442,7 +542,7 @@ export class WorkspacePage {
 
       this.http
         .patch(
-          `${this.apiUrl}/servicos/${id}`,
+          `${this.apiUrl}/ordens-servico/${id}`,
           { nome: name, descricao: this.editDraft.detail.trim() },
           { headers },
         )
@@ -496,7 +596,7 @@ export class WorkspacePage {
     const headers = { Authorization: `Bearer ${localStorage.getItem('sistecnica-token')}` };
     if (this.activePage === 'services' && item.id.startsWith('SER-')) {
       const id = item.id.replace('SER-', '');
-      this.http.delete(`${this.apiUrl}/servicos/${id}`, { headers }).subscribe({
+      this.http.delete(`${this.apiUrl}/ordens-servico/${id}`, { headers }).subscribe({
         next: () => {
           this.showToast('Serviço removido!');
           this.loadServices();
@@ -701,7 +801,7 @@ export class WorkspacePage {
   }
 
   private syncPage(url: string): void {
-    const path = url.split('?')[0]?.split('/')[1] ?? 'dashboard';
+    const path = url.split(/[?#]/)[0]?.split('/')[1] ?? 'dashboard';
     const pages: Page[] = [
       'dashboard',
       'clients',
@@ -714,11 +814,15 @@ export class WorkspacePage {
       'payments',
       'order-detail',
       'portal',
+      'portal-request',
+      'portal-budget',
     ];
-    this.activePage = pages.includes(path as Page) ? (path as Page) : 'dashboard';
+    const resolved = pages.includes(path as Page) ? (path as Page) : 'dashboard';
+    this.activePage = this.isClientUser && !this.clientPages.includes(resolved) ? 'portal' : resolved;
     if (this.activePage === 'orders') {
       this.carregarOrdens();
     }
+    if (this.activePage === 'devices') this.loadDevices();
     if (this.activePage !== 'order-detail') {
       this.selectedItem = null;
     }
@@ -727,8 +831,57 @@ export class WorkspacePage {
   }
 
   private isListPage(page: Page): page is ListPage {
-    return page !== 'dashboard' && page !== 'order-detail' && page !== 'portal';
+    return (
+      page !== 'dashboard' &&
+      page !== 'order-detail' &&
+      page !== 'portal' &&
+      page !== 'portal-request' &&
+      page !== 'portal-budget'
+    );
   }
+
+
+private readonly clientPages: Page[] = ['portal', 'portal-request', 'portal-budget'];
+
+private applyUserRole(usuario: any, payload: Record<string, unknown> | null): void {
+  const rawTipo = String(
+    usuario?.tipo_usuario ??
+      usuario?.tipoUsuario ??
+      usuario?.role ??
+      payload?.['tipo_usuario'] ??
+      payload?.['role'] ??
+      '',
+  ).toLowerCase();
+  const hasClientProfile = Boolean(
+    usuario?.clientes?.length || usuario?.cliente || rawTipo.includes('cliente'),
+  );
+  const hasStaffProfile = Boolean(
+    usuario?.funcionarios?.length ||
+      usuario?.funcionario ||
+      rawTipo.includes('admin') ||
+      rawTipo.includes('func') ||
+      rawTipo.includes('tec'),
+  );
+
+  this.isClientUser = hasClientProfile && !hasStaffProfile;
+  if (this.isClientUser) {
+    this.currentUserRoleLabel = 'Cliente';
+  } else if (rawTipo.includes('admin')) {
+    this.currentUserRoleLabel = 'Administradora';
+  } else if (rawTipo.includes('tec')) {
+    this.currentUserRoleLabel = 'Técnico';
+  } else if (rawTipo.includes('func')) {
+    this.currentUserRoleLabel = 'Funcionário';
+  } else {
+    this.currentUserRoleLabel = 'Usuário';
+  }
+
+  if (this.isClientUser && !this.clientPages.includes(this.activePage)) {
+    this.activePage = 'portal';
+    void this.router.navigateByUrl('/portal');
+  }
+  this.cdr.detectChanges();
+}
 
   protected get userInitials(): string {
     const parts = this.currentUserName.trim().split(/\s+/);
@@ -834,23 +987,63 @@ export class WorkspacePage {
       },
     });
 
+
+    this.loadDevices();
+  }
+
+  private loadDeviceOptions(): void {
+    const token = localStorage.getItem('sistecnica-token');
+    if (!token) {
+      this.showToast('Faça login novamente para cadastrar aparelhos.');
+      return;
+    }
+    const headers = { Authorization: `Bearer ${token}` };
+
+    this.http.get<any[]>(`${this.apiUrl}/aparelhos/clientes`, { headers }).subscribe({
+      next: (items) => { this.deviceClients = items ?? []; this.cdr.detectChanges(); },
+      error: (erro) => { console.error('Erro ao carregar clientes para aparelhos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os clientes.'); },
+    });
+    this.http.get<any[]>(`${this.apiUrl}/aparelhos/marcas`, { headers }).subscribe({
+      next: (items) => { this.deviceBrands = items ?? []; this.cdr.detectChanges(); },
+      error: (erro) => { console.error('Erro ao carregar marcas:', erro); this.showToast('NÃ£o foi possÃ­vel carregar as marcas.'); },
+    });
+    this.http.get<any[]>(`${this.apiUrl}/aparelhos/tipos`, { headers }).subscribe({
+      next: (items) => { this.deviceTypes = items ?? []; this.cdr.detectChanges(); },
+      error: (erro) => { console.error('Erro ao carregar tipos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os tipos de aparelho.'); },
+    });
+    this.http.get<any[]>(`${this.apiUrl}/aparelhos/modelos`, { headers }).subscribe({
+      next: (items) => { this.deviceModels = items ?? []; this.cdr.detectChanges(); },
+      error: (erro) => { console.error('Erro ao carregar modelos:', erro); this.showToast('NÃ£o foi possÃ­vel carregar os modelos.'); },
+    });
+  }
+
+  private loadDevices(): void {
+    const token = localStorage.getItem('sistecnica-token');
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+
     this.http.get<any[]>(`${this.apiUrl}/aparelhos`, { headers }).subscribe({
       next: (aparelhos) => {
-        this.records.devices = (aparelhos ?? []).map((a) => ({
-          id: `APL-${a.id}`,
-          name: `${a.marca || ''} ${a.modelo || a.nome || 'Aparelho'}`.trim(),
-          detail: `${a.tipo || 'Equipamento'} · Série: ${a.numero_serie || '—'}`,
-          category: a.tipo || 'Equipamento',
-          status: 'Na assistência',
-          value: '—',
-          customer: a.cliente?.nome || 'Cliente',
-          date: 'Hoje',
-        }));
+        const reais: Item[] = (aparelhos ?? []).map((a) => {
+          const marca = a.marcas?.nome ?? a.marca?.nome ?? '';
+          const modelo = a.modelos?.nome ?? a.modelo?.nome ?? '';
+          const tipo = a.tipo_aparelhos?.nome ?? a.tipo_aparelho?.nome ?? 'Equipamento';
+          return {
+            id: `APL-${a.id_aparelho ?? a.id}`,
+            name: `${marca} ${modelo}`.trim() || a.descricao || 'Aparelho',
+            detail: `${tipo} Â· ${a.descricao || 'Sem descrição'}`,
+            category: tipo,
+            status: 'Cadastrado',
+            value: '—',
+            customer: a.cliente?.nome || 'Cliente',
+            date: a.data_cadastro ? new Date(a.data_cadastro).toLocaleDateString('pt-BR') : 'Hoje',
+          };
+        });
+        this.records.devices.splice(0, this.records.devices.length, ...reais);
+
         this.cdr.detectChanges();
       },
-      error: () => {
-        this.cdr.detectChanges();
-      },
+      error: (erro) => console.error('Erro ao carregar aparelhos:', erro),
     });
   }
 
@@ -859,7 +1052,7 @@ export class WorkspacePage {
     if (!token) return;
     const headers = { Authorization: `Bearer ${token}` };
 
-    this.http.get<any[]>(`${this.apiUrl}/servicos`, { headers }).subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/ordens-servico`, { headers }).subscribe({
       next: (servicos) => {
         this.records.services = (servicos ?? []).map((s) => ({
           id: `SER-${s.id}`,
@@ -880,4 +1073,33 @@ export class WorkspacePage {
       },
     });
   }
+
+  protected get ordensEmAndamentoCount(): number {
+    return this.records.orders.filter(
+      (o) => !o.status.toLocaleLowerCase('pt-BR').includes('entreg') &&
+             !o.status.toLocaleLowerCase('pt-BR').includes('cancel'),
+    ).length;
+  }
+
+  protected get aguardandoAprovacaoCount(): number {
+    return this.records.orders.filter(
+      (o) => o.status.toLocaleLowerCase('pt-BR').includes('aprova') ||
+             o.status.toLocaleLowerCase('pt-BR').includes('pendent'),
+    ).length;
+  }
+
+  protected get prontasParaRetiradaCount(): number {
+    return this.records.orders.filter(
+      (o) => o.status.toLocaleLowerCase('pt-BR').includes('pront'),
+    ).length;
+  }
+
+  protected get receitaMesFormatada(): string {
+    const total = this.records.orders.reduce((acc, item) => {
+      const num = Number(item.value.replace(/[^\d,-]/g, '').replace(',', '.'));
+      return acc + (Number.isFinite(num) ? num : 0);
+    }, 0);
+    return total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
 }

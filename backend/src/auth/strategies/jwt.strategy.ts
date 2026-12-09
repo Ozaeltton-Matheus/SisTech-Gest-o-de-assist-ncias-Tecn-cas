@@ -3,6 +3,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+
 import { UsuariosService } from '../../usuarios/usuarios.service';
 import { UsuarioPublico } from '../../usuarios/interfaces/usuario-publico.interface';
 import { getJwtSecret } from '../jwt-config';

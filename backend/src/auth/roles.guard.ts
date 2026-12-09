@@ -23,6 +23,6 @@ export class RolesGuard implements CanActivate {
     }>();
 
     return !!request.user &&
-      roles.some(role => role === request.user?.tipo_usuario);
+      roles.some(role => String(role).toUpperCase() === String(request.user?.tipo_usuario ?? '').toUpperCase());
   }
 }
