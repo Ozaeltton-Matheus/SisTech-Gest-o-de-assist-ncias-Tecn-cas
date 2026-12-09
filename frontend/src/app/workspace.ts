@@ -246,14 +246,28 @@ export class WorkspacePage {
     }
   }
 
-protected openCreateDialog(): void {
+  protected updateOrderClient(event: Event): void {
+    this.updateDraft('id_cliente', event);
+    this.draft['id_aparelho'] = '';
+  }
+
+  protected get orderDevicesForClient(): any[] {
+    const idCliente = Number(this.draft['id_cliente']);
+    if (!idCliente) return [];
+    return this.orderDevices.filter((aparelho) => {
+      const idVinculado = aparelho.cliente?.id ?? aparelho.cliente?.id_cliente;
+      return Number(idVinculado) === idCliente;
+    });
+  }
+
+  protected openCreateDialog(): void {
     this.draft = {};
     this.showCreateDialog = true;
     if (this.activePage === 'devices') this.loadDeviceOptions();
-  if (this.activePage === 'orders') {
-    this.loadDeviceOptions();
-    this.loadOrderDevices();
-  }
+    if (this.activePage === 'orders') {
+      this.loadDeviceOptions();
+      this.loadOrderDevices();
+    }
   }
 
   protected closeCreateDialog(): void {
@@ -309,6 +323,7 @@ protected openCreateDialog(): void {
       const idCliente = Number(this.draft['id_cliente']);
       const idAparelho = Number(this.draft['id_aparelho']);
       const defeitoRelatado = this.draft['detail']?.trim();
+      const observacoes = this.draft['observacoes']?.trim();
 
       if (!Number.isInteger(idCliente) || idCliente <= 0 ||
           !Number.isInteger(idAparelho) || idAparelho <= 0 ||
@@ -318,7 +333,12 @@ protected openCreateDialog(): void {
       }
 
       this.ordensServicoService
-        .criar({ id_cliente: idCliente, id_aparelho: idAparelho, defeito_relatado: defeitoRelatado })
+        .criar({
+          id_cliente: idCliente,
+          id_aparelho: idAparelho,
+          defeito_relatado: defeitoRelatado,
+          observacoes: observacoes || undefined,
+        })
         .subscribe({
           next: (ordem) => {
             const item = this.converterOrdem(ordem);
@@ -332,8 +352,11 @@ protected openCreateDialog(): void {
           },
           error: (erro) => {
             console.error('Erro ao cadastrar ordem de serviço:', erro);
+            const mensagem = erro?.error?.message;
             this.showToast(
-              'Não foi possível cadastrar a ordem. Confira os dados e o backend.',
+              Array.isArray(mensagem)
+                ? mensagem.join(' ')
+                : mensagem || 'Não foi possível cadastrar a ordem. Confira os dados e o backend.',
             );
           },
         });

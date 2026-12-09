@@ -20,22 +20,6 @@
         <div class="branch-card"><span class="branch-dot"></span><span><strong>SISTECH</strong><small>Sistema de assistência técnica</small></span></div>
       </div>
     </aside>
-  } @else if (activePage === 'orders') {
-    <label>Cliente
-      <select class="field-input" name="id_cliente" [value]="draft['id_cliente'] ?? ''" (change)="updateDraft('id_cliente', $event)" required>
-        <option value="">Selecione um cliente</option>
-        @for (cliente of deviceClients; track cliente.id ?? cliente.id_cliente) { <option [value]="cliente.id ?? cliente.id_cliente">{{ cliente.nome }}</option> }
-      </select>
-    </label>
-    <label>Aparelho
-      <select class="field-input" name="id_aparelho" [value]="draft['id_aparelho'] ?? ''" (change)="updateDraft('id_aparelho', $event)" required>
-        <option value="">Selecione um aparelho</option>
-        @for (aparelho of orderDevices; track aparelho.id_aparelho ?? aparelho.id) { <option [value]="aparelho.id_aparelho ?? aparelho.id">{{ aparelho.descricao || 'Aparelho #' + (aparelho.id_aparelho ?? aparelho.id) }}</option> }
-      </select>
-    </label>
-    <label>Defeito relatado
-      <textarea class="field-input" name="detail" rows="3" [value]="draft['detail'] ?? ''" (input)="updateDraft('detail', $event)" placeholder="Descreva o problema informado pelo cliente" required></textarea>
-    </label>
   } @else {
     <aside class="sidebar portal-sidebar">
       <a class="brand-lockup" routerLink="/portal">
@@ -282,7 +266,28 @@
               <textarea class="field-input" name="descricao" rows="3" [value]="draft['descricao'] ?? ''" (input)="updateDraft('descricao', $event)" placeholder="Descreva o aparelho ou suas características" required></textarea>
             </label>
           } @else {
-            @for (field of createFields; track field.key) { <label>{{ field.label }}<input [value]="draft[field.key] ?? ''" (input)="updateDraft(field.key, $event)" [name]="field.key" [placeholder]="field.placeholder" required /></label> }
+            @if (activePage === 'orders') {
+              <label>Cliente
+                <select class="field-input" name="id_cliente" [value]="draft['id_cliente'] ?? ''" (change)="updateOrderClient($event)" required>
+                  <option value="">Selecione um cliente</option>
+                  @for (cliente of deviceClients; track cliente.id ?? cliente.id_cliente) { <option [value]="cliente.id ?? cliente.id_cliente">{{ cliente.nome }}</option> }
+                </select>
+              </label>
+              <label>Aparelho
+                <select class="field-input" name="id_aparelho" [value]="draft['id_aparelho'] ?? ''" (change)="updateDraft('id_aparelho', $event)" required>
+                  <option value="">Selecione um aparelho</option>
+                  @for (aparelho of orderDevicesForClient; track aparelho.id_aparelho ?? aparelho.id) { <option [value]="aparelho.id_aparelho ?? aparelho.id">{{ aparelho.descricao || 'Aparelho #' + (aparelho.id_aparelho ?? aparelho.id) }}</option> }
+                </select>
+              </label>
+              <label>Defeito relatado
+                <textarea class="field-input" name="detail" rows="3" [value]="draft['detail'] ?? ''" (input)="updateDraft('detail', $event)" placeholder="Descreva o problema informado pelo cliente" required></textarea>
+              </label>
+              <label>Observações
+                <textarea class="field-input" name="observacoes" rows="2" [value]="draft['observacoes'] ?? ''" (input)="updateDraft('observacoes', $event)" placeholder="Informações adicionais (opcional)"></textarea>
+              </label>
+            } @else {
+              @for (field of createFields; track field.key) { <label>{{ field.label }}<input [value]="draft[field.key] ?? ''" (input)="updateDraft(field.key, $event)" [name]="field.key" [placeholder]="field.placeholder" required /></label> }
+            }
           }
         </div><div class="dialog-actions"><button class="button button-secondary" type="button" (click)="closeCreateDialog()">Cancelar</button><button class="button button-primary" type="submit">Salvar registro</button></div></form>
       </section>
